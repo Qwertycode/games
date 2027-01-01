@@ -2,6 +2,7 @@
 
 **Play: https://qwertycode.github.io/games/**
 
+- [Pug Walks Human](https://qwertycode.github.io/games/pug-walks-human/)
 - [Wobbly Penguin](https://qwertycode.github.io/games/wobbly-penguin/)
 - [Last Car Running](https://qwertycode.github.io/games/last-car-running/)
 
