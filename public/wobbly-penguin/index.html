@@ -12,6 +12,8 @@
 :root{--t:env(safe-area-inset-top,0px);--b:env(safe-area-inset-bottom,0px);--l:env(safe-area-inset-left,0px);--r:env(safe-area-inset-right,0px);color-scheme:light;--ink:#1b2340;--gold:#ffc21a;--pink:#ff4f93;--paper:#fffdf6}
 *{box-sizing:border-box}[hidden]{display:none!important}
 html,body{margin:0;height:100%;overflow:hidden;color:var(--ink);font:700 16px/1.3 "Baloo 2",ui-rounded,system-ui,"Segoe UI",sans-serif;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+/* iOS 26 gives a home screen app a viewport shorter than the screen unless the page is as tall as the screen (WebKit 301108) */
+@media (display-mode:standalone),(display-mode:fullscreen){html{min-height:min(100lvh,calc(100% + env(safe-area-inset-top,0px)))}}
 body{background:linear-gradient(#2f9fd8,#8fd6ea 45%,#ffe6c4 78%,#fff4e2)}
 canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block;outline:none}
 button{font:inherit;color:inherit;border:0;cursor:pointer}button:focus-visible{outline:3px solid var(--pink);outline-offset:3px}
