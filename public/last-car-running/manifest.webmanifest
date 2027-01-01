@@ -1,0 +1,20 @@
+{
+  "id": "/games/last-car-running/",
+  "name": "Last Car Running",
+  "short_name": "Last Car",
+  "description": "Eight cars, one treadmill, a row of saws",
+  "lang": "en",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "display_override": ["fullscreen", "standalone"],
+  "background_color": "#14141c",
+  "theme_color": "#14141c",
+  "categories": ["games"],
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
