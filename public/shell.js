@@ -14,6 +14,9 @@ if(onSite||onItch){
 
 if(!onItch&&id&&'serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 
+// an iPhone can enlarge the viewport of a home screen app after the start and not tell the page
+if(iphone&&app){const cv=document.querySelector('canvas');if(cv&&window.ResizeObserver)new ResizeObserver(()=>dispatchEvent(new Event('resize'))).observe(cv)}
+
 const bt=document.getElementById('install');
 if(bt&&!app&&!onItch){
   if(iphone){ // an iPhone gives full screen only to home screen apps
