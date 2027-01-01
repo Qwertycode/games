@@ -1,5 +1,5 @@
 // Written by `npm run stamp`. Everything is cached on the first visit, so the game opens with no network.
-const PREFIX = 'pug-walks-human-', VERSION = PREFIX + '7e5b61923a4e';
+const PREFIX = 'pug-walks-human-', VERSION = PREFIX + '0442057bde0b';
 const FILES = ["./","../shell.js","baloo-2-latin-700-normal.woff2","baloo-2-latin-800-normal.woff2","icon-180.png","icon-192.png","icon-512.png","manifest.webmanifest","three.min.js"];
 
 self.addEventListener('install', (e) => e.waitUntil((async () => {
