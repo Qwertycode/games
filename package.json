@@ -1,0 +1,10 @@
+{
+  "name": "games",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test",
+    "stamp": "node scripts/stamp.js",
+    "itch": "node scripts/itch.js"
+  }
+}
