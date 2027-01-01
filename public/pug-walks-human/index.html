@@ -674,7 +674,7 @@ const starI=on=>`<svg viewBox="-12 -12 24 24" aria-hidden="true"><path d="M0-11 
 const time=s=>{s=Math.ceil(s);return`${s/60|0}:${String(s%60).padStart(2,'0')}`},kgs=v=>`${v.toFixed(1)} kg`;
 function tip(s,t=2.4){$('tip').textContent=s;$('tip').style.opacity=1;tipT=t}
 const once=(k,s,t)=>{if(!seen[k]){seen[k]=1;tip(s,t)}};
-function talk(s,t=1.1){$('say').firstElementChild.textContent=s;sayT=t;talkAt=clock}
+function talk(s,t=1.1){$('say').firstElementChild.textContent=s;sayT=t;talkAt=clock;mumble(s)}
 const pops=Array.from({length:6},()=>{const e=document.createElement('div');e.className='pop';$('pops').append(e);return{e,t:0}});let pi=0,popAt=-9,popN=0;
 function pop(s,x,y,z){popN=clock-popAt<.45?popN+1:0;popAt=clock;if(popN>2)return;y+=popN*.55*SIZE[w.lv].s;const q=pops[pi++%6];q.e.textContent=s;Object.assign(q,{x,y,z,t:1.1})}
 const BTN=Object.fromEntries(Object.entries({next:'<path d="M4 12h14M12 5l7 7-7 7"/>',again:'<path d="M19 12a7 7 0 1 1-2.3-5.2M19 3v5h-5"/>',home:'<path d="M3 12 12 4l9 8M6 10v10h12V10M10 20v-5h4v5"/>',go:'<path d="M7 4v16l12-8Z" fill="currentColor"/>'}).map(([k,d])=>[k,`<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`]));
@@ -717,21 +717,21 @@ function stamp(x){const q=$('stamp'),lost=x>w.kg;q.hidden=!x;if(!x)return;q.clas
 function goals(){const m=w.map,have=starsOf(m);m.goals.forEach((g,i)=>{if(!got.includes(i)&&g[1](w)){got.push(i);if(!have[i]&&!w.over){tip(`Star! ${g[0]}`,2.6);snd('win');burst(w.p.x,1.5*w.z.s,w.p.z,40,['#ffc21a','#fff3b0','#ff9500'],6,9,.2,1.3)}}})}
 const CRUMB={jelly:['#7ad84f','#5fb83a'],tractor:['#d8343f','#ffc21a','#1b2340'],rocket:['#fffdf6','#e8383f','#2a86e0'],cauldron:['#8fe04a','#b05ad8','#ff9d1e'],carousel:['#ff7fb0','#ffcf24','#fffdf6'],crypt:['#9490a8','#77738c'],hedge:['#3f9b46','#57b34c'],shelf:['#8294a8','#dfe6ec','#ffc21a'],hay:['#dcb44e','#c99f3c'],dandelion:['#ffcf24','#ff9d1e','#8fd05c'],puff:['#ffffff','#f2f6ff'],cake:['#ff7fb0','#fff3f6','#e8383f'],truck:['#ff9fc0','#fff3e0','#e2a04e'],wheel:['#ffcf3a','#ff9d1e'],house:['#a9652f','#ffffff','#e8383f'],snowman:['#ffffff','#e6eef7'],snowball:['#ffffff','#e6eef7'],castle:['#e0bd7c','#d6b06c'],palm:['#4fb04f','#a87344'],pine:['#2f7f58','#ffffff'],tree:['#3f9b46','#57b34c','#8a5a36'],bush:['#3f9b46','#57b34c','#ff7fb0']};
 function events(){const{p,o}=w,S=SIZE[w.lv].s;for(const[k,a,b,c]of w.ev){
-  if(k==='eat'){gulp=1;const y=.7*S;suck.push({k:a.kind,x:a.x,y:a.y,z:a.z,a:a.a,s:a.s||1,t:0});burst(a.x,.35,a.z,a.kind==='puff'?10:a.k.lv<1?4:6+a.k.lv*4,CRUMB[a.kind]||['#f0cc8c','#e2a04e','#fffdf6'],a.kind==='puff'?1.6:2.6+a.k.lv*.6,a.kind==='puff'?3:3.2+a.k.lv,a.kind==='puff'?.07:.09+a.k.lv*.035,a.kind==='puff'?1.6:.6,a.kind==='puff'?1.5:14);snd(a.k.lv>2?'gulp':'pop',b+a.k.lv);
+  if(k==='eat'){gulp=1;const y=.7*S;suck.push({k:a.kind,x:a.x,y:a.y,z:a.z,a:a.a,s:a.s||1,t:0});burst(a.x,.35,a.z,a.kind==='puff'?10:a.k.lv<1?4:6+a.k.lv*4,CRUMB[a.kind]||['#f0cc8c','#e2a04e','#fffdf6'],a.kind==='puff'?1.6:2.6+a.k.lv*.6,a.kind==='puff'?3:3.2+a.k.lv,a.kind==='puff'?.07:.09+a.k.lv*.035,a.kind==='puff'?1.6:.6,a.kind==='puff'?1.5:14);snd(a.k.lv>2?'gulp':'pop',b+a.k.lv);if(a.k.lv>2&&clock-burpAt>14&&Math.random()<.4){burpAt=clock;setTimeout(()=>{if(screen==='play')woof('burp')},430)}
     if(a.k.lv>=Math.max(2,w.lv-1))pop(`${a.k.n[0][0].toUpperCase()+a.k.n[0].slice(1)} +${a.k.kg} kg`,p.x,y+1.2*S,p.z);if(a.k.ult){tip(`You ate the ${a.k.n[0]}!`,3);shake=.6;burst(a.x,1.5,a.z,70,['#ff7fb0','#ffc21a','#2a86e0','#fff','#e8383f'],8,12,.24,2)}if(tipT>1e8)tipT=.01}
   else if(k==='grow'){snd('grow');burst(p.x,.6*S,p.z,26,['#ffc21a','#fff3b0','#ff9500','#fffdf6'],5,6,.16,.9);tip(`${SIZE[a].name}!`,1.7);ring()}
   else if(k==='jerk'){snd('snap');if(clock-talkAt>1.5)talk(pick(['Whoa!','Easy!','Oi!']),.7)}
   else if(k==='rush'){snd('rush');thud([40,40,40,40,120]);shake=.25;talk(pick(['Hey! Come back!','The leash!','Nooo, stop!']),1.8);tip('The leash came off! RUN!',2.6);burst(o.x,1.2,o.z,24,['#ffc21a','#ff4f93','#fff'],5,6,.16,.9);tailP=null}
-  else if(k==='caught'){snd('yank');shake=.2;talk(pick(['Gotcha!','Got you!','Phew...','Bad dog!']),1.6);tip(a?`Caught! ${a} ${a>1?'things':'thing'} eaten on the run`:'Caught!',2.4)}
+  else if(k==='caught'){snd('yank');woof('whine');shake=.2;talk(pick(['Gotcha!','Got you!','Phew...','Bad dog!']),1.6);tip(a?`Caught! ${a} ${a>1?'things':'thing'} eaten on the run`:'Caught!',2.4)}
   else if(k==='trip'){snd('trip');shake=.15;talk(pick(['Ow!','Who left that here?!','Oof!']),1.3);burst(o.x,.2,o.z,14,['#e9d6a8','#fffdf6'],3,3,.14,.7);pop('Tripped!',o.x,2.2,o.z)}
   else if(k==='leaves'){snd('tap');burst(a.x+clamp(p.x-a.x,-a.hx,a.hx),1,a.z+clamp(p.z-a.z,-a.hz,a.hz),8,CRUMB[a.kind]||CRUMB.bush,2,3,.12,.7);if(a.k.shed&&a.left===0)pop('Empty',p.x,1.7,p.z)}
   else if(k==='surface'){if(a==='water'){snd('splash',c);ripple(p.x,p.z,.8*S);burst(p.x,.15,p.z,c>2?22:8,DROP,3+c*.3,3+c*.5,.12,.7);once('water','Swimming is slow, and you glide on',2.4)}else if(a==='mud'){snd('mud');once('mud','Yuck, sticky mud!',1.6)}else if(a==='ice'){snd('ice');once('ice','Ice! Turn early',1.8)}}
   else if(k==='clock'){snd('ding');gulp=1;pop(`+${a.k.time} seconds`,p.x,1.5*S,p.z);burst(a.x,.6,a.z,18,['#ffc21a','#e8383f','#fffdf6'],4,5,.13,.8);$('tm').animate?.([{transform:'translateX(-50%) scale(1.35)'},{transform:'translateX(-50%) scale(1)'}],{duration:400});once('clock','Grab alarm clocks for more time!',2.2)}
   else if(k==='foe'){snd('chitter');once('foe','A raccoon! It is after your food',2.6)}
   else if(k==='stole'){if(hyp(a.x-p.x,a.z-p.z)<9){snd('tap');burst(a.x,.3,a.z,4,CRUMB[a.kind]||['#f0cc8c','#fffdf6'],2,2.4,.09,.5)}}
-  else if(k==='scare'){snd('chitter');snd('crash');thud(40);shake=.25;pop('Shoo!',a.x,2*S,a.z);burst(a.x,.8,a.z,20,['#8a90a0','#fffdf6','#ffc21a'],5,6,.15,.8);once('scare','It dropped your food. Grab it!',2.2)}
-  else if(k==='mauled'){snd('crash');thud(120);shake=.4;talk('Hey! Leave my pug alone!',1.3);burst(p.x,.7*S,p.z,18,['#e6bd86','#fffdf6','#ee3a35'],5,6,.15,.8);tip('That raccoon is bigger than you. Run!',2.2)}
-  else if(k==='hunt'){snd('alarm');pop('!',a.x,2.4*SIZE[a.lv].s,a.z);once('hunt','A big raccoon wants your dinner!',2.2)}
+  else if(k==='scare'){scold('caught');snd('crash');thud(40);shake=.25;pop('Shoo!',a.x,2*S,a.z);burst(a.x,.8,a.z,20,['#8a90a0','#fffdf6','#ffc21a'],5,6,.15,.8);once('scare','It dropped your food. Grab it!',2.2)}
+  else if(k==='mauled'){snd('crash');woof('yelp');scold('growl');thud(120);shake=.4;talk('Hey! Leave my pug alone!',1.3);burst(p.x,.7*S,p.z,18,['#e6bd86','#fffdf6','#ee3a35'],5,6,.15,.8);tip('That raccoon is bigger than you. Run!',2.2)}
+  else if(k==='hunt'){snd('alarm');scold('growl',hyp(a.x-p.x,a.z-p.z)/16);pop('!',a.x,2.4*SIZE[a.lv].s,a.z);once('hunt','A big raccoon wants your dinner!',2.2)}
   else if(k==='raid'){snd('alarm');tip(`The raccoon is at the ${KIND[w.map.ult].n[0]}! Chase it off!`,3)}
   else if(k==='stolen'){snd('lose');shake=.3;burst(a.x,1.4,a.z,40,CRUMB[a.kind]||['#fffdf6'],6,8,.2,1.4);tip(`The raccoon ate the ${a.k.n[0]}!`,2.8)}
   else if(k==='toobig'){snd('tap');pop(`Too big! Be a ${SIZE[a.k.lv].name.toLowerCase()} first`,a.x,1.4,a.z);once('dim','Eat smaller things and grow first!',2.4)}
@@ -740,8 +740,8 @@ function events(){const{p,o}=w,S=SIZE[w.lv].s;for(const[k,a,b,c]of w.ev){
   else if(k==='task'){snd('order')}
   else if(k==='taskok'){snd('grow');tip(`+${a.sec} seconds!`,1.6);burst(p.x,1.3*S,p.z,24,['#5fc24a','#ffc21a','#fff'],5,7,.16,1);$('tm').animate?.([{transform:'translateX(-50%) scale(1.5)'},{transform:'translateX(-50%) scale(1)'}],{duration:450})}
   else if(k==='taskno')snd('lose');
-  else if(k==='yank'){snd('yank');thud(170);shake=.25;talk(a?pick(['Drop it!','Leave it!','Spit it out!']):pick(['Heel!','Hey! No!','Come here!','Slow down!']),1.4);if(b){once('short'+b,b<2?'Pulled again? Shorter leash for a while':'Even shorter leash!',2.8)}else once('yank','Too hard! Ease off when the leash turns red',3.2)}
-  else if(k==='tug'){snd('tug');shake=.1;talk(pick(['Not that!','No!','Leave it!','Nope.','That is not yours!']),1);once('tug','Watched! Red circles are off limits',3)}
+  else if(k==='yank'){snd('yank');woof('yelp');thud(170);shake=.25;talk(a?pick(['Drop it!','Leave it!','Spit it out!']):pick(['Heel!','Hey! No!','Come here!','Slow down!']),1.4);if(b){once('short'+b,b<2?'Pulled again? Shorter leash for a while':'Even shorter leash!',2.8)}else once('yank','Too hard! Ease off when the leash turns red',3.2)}
+  else if(k==='tug'){snd('tug');woof('whine');shake=.1;talk(pick(['Not that!','No!','Leave it!','Nope.','That is not yours!']),1);once('tug','Watched! Red circles are off limits',3)}
   else if(k==='notice'){snd('huh');if(sayT<.3)talk(pick(['Hm?','What are you up to?','I am watching you.']),1.1)}
   else if(k==='phone'){chat=6;talk(pick(['Where was I...','Back to my show.','Ooh, a message!']),1.3);once('phone','Back on the phone. Your chance!',2.2)}
   else if(k==='guest'){snd('bark');once('guest','Another dog! Sniff it for a bonus',2.8)}
@@ -758,7 +758,7 @@ function events(){const{p,o}=w,S=SIZE[w.lv].s;for(const[k,a,b,c]of w.ev){
   else if(k==='wind'){snd('wind');once('wind','A gust of wind!',1.8);for(let i=0;i<26;i++)burst(p.x-a*rnd(0,12),rnd(.3,2.5),p.z+rnd(-9,9),1,['#ffffff','#f6e6c0'],1,1,.09,1.2,2)}
   else if(k==='spill'){snd('crash');pop(b?'Strike!':'Jackpot!',a.x,1.6,a.z);burst(a.x,.8,a.z,18,['#fffdf6','#9bd36b','#e2a04e'],4,6,.14,.9)}
   else if(k==='bump'){snd('bonk');pop('Too big for now',a.x,1.8,a.z);burst(a.x,.5,a.z,5,CRUMB[a.kind]||['#fffdf6'],2.5,3)}
-  else if(k==='bite'&&a.k.lv>=2&&clock-talkAt>4&&w.o.mode==='walk')talk(pick(['What is in your mouth?','Was that mine?','Not again...']),1.3);
+  else if(k==='bite'&&a.k.chew>.25&&(woof('nom'),a.k.lv>=2)&&clock-talkAt>4&&w.o.mode==='walk')talk(pick(['What is in your mouth?','Was that mine?','Not again...']),1.3);
   else if(k==='over'){snd('win');tip('Home time!',1.4);burst(p.x,1.5*S,p.z,60,['#ee3a35','#ffc21a','#1676d8','#ff4f93','#fff'],6,10,.22,1.8);setTimeout(()=>{if(w.over&&screen==='play')over()},1300)}}
   w.ev=[]}
 
@@ -773,7 +773,7 @@ function frame(now){pace(now-last);const e=Math.min(.05,(now-last)/1000||0);last
 function tick(e){clock+=e;if(introT&&screen==='play'){const n=Math.max(1,Math.ceil(e*60));for(let i=0;i<n;i++)w.stroll(e/n);intro-=e;countdown();if(intro<=0)begin()}if(screen==='play'&&!w.over&&!introT){w.stick=steer();const n=Math.max(1,Math.ceil(e*60));for(let i=0;i<n;i++)w.step(e/n);events();goals();if(w.t>12&&w.map.note&&!tipT)once('note',w.map.note,2.6);
    if(w.hard&&w.m>.2)once('hard','Easy! Pull softly and they stay on the phone',2.4);else if(w.taut&&w.moved&&w.t>2.5&&w.o.calm===0&&!tipT&&w.lv<4)once('gentle','Pull softly and the human follows',2.4)}
   if(tipT&&(tipT-=e)<=0){tipT=0;$('tip').style.opacity=0}
-  draw(screen==='pause'?0:e)}
+  living(e);draw(screen==='pause'?0:e)}
 const v3=new T.Vector3(),a3=new T.Vector3(),b3=new T.Vector3(),UP=new T.Vector3(0,1,0),q4=new T.Quaternion();
 function line(q,a,b,slack,wob,th){const A=a.clone(),B=new T.Vector3();for(let i=0;i<LN;i++){const t=(i+1)/LN;B.lerpVectors(a,b,t);B.y=Math.max(.05,B.y-Math.sin(t*PI)*slack)+Math.sin(t*PI)*Math.sin(clock*60+t*9)*wob;O.position.lerpVectors(A,B,.5);v3.subVectors(B,A);const l=v3.length()||.01;O.quaternion.setFromUnitVectors(UP,v3.divideScalar(l));O.scale.set(th,l*1.08,th);O.updateMatrix();q.setMatrixAt(i,O.matrix);A.copy(B)}q.instanceMatrix.needsUpdate=true}
 function scr(x,y,z){v3.set(x,y,z).project(cam);return[(v3.x+1)/2*innerWidth,(1-v3.y)/2*innerHeight]}
@@ -878,7 +878,7 @@ function steer(){const x=(held.arrowright||held.d?1:0)-(held.arrowleft||held.a?1
 function pull(x,y){drag.fx=x;drag.fy=y;const dx=x-drag.x,dy=y-drag.y,l=hyp(dx,dy);if(l>RAD){drag.x+=dx*(1-RAD/l);drag.y+=dy*(1-RAD/l)}put2(drag.x,drag.y,x-drag.x,y-drag.y,1)}
 // on the title screen the pug likes to be poked, the human a little less
 const MOVES=['lick','jump','tilt','spin','sneeze','roll'];
-function poke(x,y){const near=(q,h,r)=>{const[a,b]=scr(w.p.x+q[0],h,w.p.z+q[1]);return hyp(a-x,b-y)<r},R=Math.min(innerWidth*.24,innerHeight*.2);if(near([0,.15],.65,R)){if(pet&&pet.t<.55)return;const k=MOVES[pokes++%MOVES.length];pet={k,t:0,d:{lick:1.5,spin:1.1,sneeze:1.3,roll:1.2}[k]||.9};thud(25);if(k==='jump'||k==='spin')snd('bark');else if(k==='lick'){snd('lick');setTimeout(()=>snd('lick'),350);setTimeout(()=>snd('lick'),700)}else if(k==='sneeze')setTimeout(()=>{snd('crash');const[a,b]=[w.p.x,w.p.z];burst(a,.75,b+.7,14,['#dff5ff','#ffffff'],2.5,2.5,.07,.6)},720);else snd('huh');if(k==='lick'||k==='roll')burst(w.p.x,1.3,w.p.z+.3,9,['#ff4f93','#ff8fb6'],1.6,3,.13,1.1,3)}
+function poke(x,y){const near=(q,h,r)=>{const[a,b]=scr(w.p.x+q[0],h,w.p.z+q[1]);return hyp(a-x,b-y)<r},R=Math.min(innerWidth*.24,innerHeight*.2);if(near([0,.15],.65,R)){if(pet&&pet.t<.55)return;const k=MOVES[pokes++%MOVES.length];pet={k,t:0,d:{lick:1.5,spin:1.1,sneeze:1.3,roll:1.2}[k]||.9};thud(25);if(k==='jump'||k==='spin')woof('woof');else if(k==='lick'){snd('lick');setTimeout(()=>snd('lick'),350);setTimeout(()=>snd('lick'),700)}else if(k==='sneeze')setTimeout(()=>{snd('crash');const[a,b]=[w.p.x,w.p.z];burst(a,.75,b+.7,14,['#dff5ff','#ffffff'],2.5,2.5,.07,.6)},720);else snd('huh');if(k==='lick'||k==='roll')burst(w.p.x,1.3,w.p.z+.3,9,['#ff4f93','#ff8fb6'],1.6,3,.13,1.1,3)}
   else if(near([tall?.95:1.25,-1.1],1.5,R)){snd('huh');talk(pick(['He is friendly!','Yes, he is a good boy.','He only ate one shoe.','One sec, a message.','Who is walking who?']),1.8)}}
 cv.addEventListener('pointerdown',e=>{audio();if(screen==='start')return poke(e.clientX,e.clientY);if(screen!=='play'||drag)return;e.preventDefault();hurry();try{cv.setPointerCapture(e.pointerId)}catch{}drag={id:e.pointerId,x:e.clientX,y:e.clientY};pull(e.clientX,e.clientY)});
 cv.addEventListener('pointermove',e=>{if(drag?.id===e.pointerId)pull(e.clientX,e.clientY)});
@@ -905,6 +905,44 @@ let beat=0,nextBeat=0;const LEAD=[76,0,79,81,0,79,76,74, 72,0,74,76,0,79,76,0, 7
 function music(on){if(!ac||ac.state!=='running')return;const t=ac.currentTime;if(!on){beat=0;nextBeat=0;return}if(nextBeat<t)nextBeat=t+.03;const f=n=>440*2**((n-69)/12),note=(n,at,d,v,type)=>{const q=ac.createOscillator(),a=ac.createGain();q.type=type;q.frequency.value=f(n);a.gain.setValueAtTime(.0001,at);a.gain.linearRampToValueAtTime(muted?.0001:v,at+.01);a.gain.exponentialRampToValueAtTime(.0001,at+d);q.connect(a).connect(ac.destination);q.start(at);q.stop(at+d+.02)};
   while(nextBeat<t+.18){const i=beat%32,d=.112;if(LEAD[i])note(LEAD[i],nextBeat,.13,.05,'square');if(i%2===0){note(BASS[i/2],nextBeat,.18,.13,'triangle')}else note(96,nextBeat,.025,.015,'square');if(i%8===4)note(38,nextBeat,.09,.16,'triangle');beat++;nextBeat+=d}}
 function drone(m){if(dg){dg.gain.setTargetAtTime(muted||!m?0:.03+m*.05,ac.currentTime,.04);dof.frequency.setTargetAtTime(64+m*70,ac.currentTime,.05)}}
+// ------------------------------------------------------------ voices: the pug breathes, whines and woofs, the human mumbles, the raccoon scolds.
+// All of them are quiet and share one volume, so food, warnings and the chase tune stay on top
+let vox,air,nextPuff=0,puffs=0,run=0,mouth=0,longing=0,voiceAt=-9,woofAt=-9,burpAt=-9,snortAt=6,foeAt=-9;
+const near=(a,b)=>a+Math.random()*(b-a);
+function voices(){if(vox)return;vox=ac.createGain();vox.gain.value=1;vox.connect(ac.destination);air=noise(2)}
+function breath(at,d,v,f,q=1.8){const n=ac.createBufferSource(),b=ac.createBiquadFilter(),c=ac.createBiquadFilter(),a=ac.createGain();n.buffer=air;b.type='bandpass';b.frequency.setValueAtTime(f*.85,at);b.frequency.linearRampToValueAtTime(f,at+d*.35);b.frequency.linearRampToValueAtTime(f*.7,at+d);b.Q.value=q;c.type='lowpass';c.frequency.value=1900;
+  a.gain.setValueAtTime(.0001,at);a.gain.linearRampToValueAtTime(v,at+d*.35);a.gain.linearRampToValueAtTime(.0001,at+d);n.connect(b).connect(c).connect(a).connect(vox);n.start(at,Math.random()*1.5);n.stop(at+d+.02)}
+// a throat: a tone that glides through the given pitches, with an optional wobble and a mouth shape
+function throat(at,d,v,P,{type='triangle',wob=0,rate=18,low=3000,shape=0}={}){const q=ac.createOscillator(),a=ac.createGain(),l=ac.createBiquadFilter();q.type=type;P.forEach((f,i)=>i?q.frequency.linearRampToValueAtTime(f,at+d*i/(P.length-1)):q.frequency.setValueAtTime(f,at));l.type=shape?'bandpass':'lowpass';l.frequency.value=shape||low;if(shape)l.Q.value=3;
+  a.gain.setValueAtTime(.0001,at);a.gain.linearRampToValueAtTime(v,at+Math.min(.03,d*.3));a.gain.setValueAtTime(v,at+d*.6);a.gain.linearRampToValueAtTime(.0001,at+d);
+  if(wob){const m=ac.createOscillator(),g=ac.createGain();m.frequency.value=rate;g.gain.value=wob;m.connect(g).connect(q.frequency);m.start(at);m.stop(at+d)}q.connect(l).connect(a).connect(vox);q.start(at);q.stop(at+d+.02)}
+// what the pug says; a bigger pug has a deeper voice
+function woof(k){if(!ac||muted||ac.state!=='running')return;voices();const t=ac.currentTime+.01,z=1-w.lv*.075;
+  if(k==='whine'){throat(t,.3,.05,[640*z,1020*z,900*z,700*z],{wob:28,rate:13});mouth=t+.4}
+  else if(k==='yelp'){throat(t,.13,.085,[900*z,1350*z,760*z]);throat(t+.3,.24,.042,[800*z,960*z,640*z],{wob:24,rate:12});mouth=t+.65}
+  else if(k==='hm'){for(const i of[0,.2])throat(t+i,.13,.036,[720*z,880*z,760*z],{wob:20,rate:14});mouth=t+.42}
+  else if(k==='woof'){throat(t,.13,.15,[250*z,400*z,190*z],{type:'sawtooth',low:950});breath(t,.1,.16,800*z);mouth=t+.25}
+  else if(k==='snort'){throat(t,.2,.085,[105*z,125*z,95*z],{type:'sawtooth',wob:34,rate:31,low:700});breath(t,.2,.12,620);mouth=t+.3}
+  else if(k==='burp'){throat(t,.34,.13,[120*z,150*z,88*z],{type:'sawtooth',wob:26,rate:24,low:620});mouth=t+.45}
+  else if(k==='nom')for(const i of[0,.13])breath(t+i,.07,.16,720*z,1.6)}
+// the human: no words, just the tune of speech. One sound per syllable or so, up at the end of a question, louder with an exclamation mark
+function mumble(s){if(!ac||muted||ac.state!=='running')return;const now=ac.currentTime,loud=s.endsWith('!');if(now<voiceAt+(screen==='start'?.2:loud?1:6))return;voices();const ask=s.endsWith('?'),n=clamp(Math.round(s.replace(/[^a-z]/gi,'').length/3),1,6),f=loud?178:150;let t=now+(mouth>now?.28:.05);
+  for(let i=0;i<n;i++){const d=near(.085,.13)*(i===n-1?1.35:1),e=i/Math.max(1,n-1),p=f*(ask?.95+e*.38:1.1-e*.22)*near(.93,1.07);throat(t,d,loud?.17:.11,[p*.96,p*1.05,p*(ask?1.1:.92)],{type:'sawtooth',shape:near(420,980)});t+=d+near(.005,.035)}voiceAt=t}
+// the raccoon: caught it squeals and scolds, otherwise it mutters to itself. far: 0 close, 1 out of earshot
+function scold(k,far=0){if(!ac||muted||ac.state!=='running'||far>=1)return;voices();const t=ac.currentTime+.01,v=(1-far)*(1-far);
+  if(k==='caught'){throat(t,.17,.1,[620,1180,820],{type:'square',low:2200});for(let i=0;i<5;i++)throat(t+.22+i*.085,.06,.07*(1-i*.13),[820-i*60,640-i*50],{type:'square',low:1900})}
+  else if(k==='growl')throat(t,.5,.13*v,[120,150,105],{type:'sawtooth',wob:22,rate:27,low:800});
+  else for(let i=0;i<3;i++)throat(t+i*.075,.055,.045*v,[near(640,760),near(520,600)],{type:'square',low:1700})}
+// runs every frame: breath follows the effort. A slow walk is barely heard, a long run gets louder and quicker up to a limit, then it calms down
+function living(e){if(!ac||muted||ac.state!=='running')return;const on=screen==='play'&&!w.over&&!introT,t=ac.currentTime;if(!on){nextPuff=0;if(screen!=='pause')run=0;return}voices();
+  const{p}=w,sp=hyp(p.vx,p.vz)/SIZE[w.lv].top,go=sp>.14,want=sp>.62?1:sp*.55;run+=(want-run)*(1-Math.exp(-e/(want>run?6:4)));
+  if(p.chew||w.sniff>0||p.stun>0){nextPuff=Math.max(nextPuff,t+.16)}
+  else if(go||run>.13){const k=clamp(run,.06,1);if(nextPuff<t-.3)nextPuff=t+.02;nextPuff=Math.max(nextPuff,mouth);
+    while(nextPuff<t+.12){const out=puffs++%2===0,cyc=(.66-.34*k)*(1+w.lv*.05),v=(.07+.2*k)*(w.rush?.7:1)*near(.85,1.1),f=(out?1180:1560)*(1-w.lv*.065)*near(.95,1.05);breath(nextPuff,cyc*(out?.44:.34),out?v:v*.6,f);if(out&&k>.3)throat(nextPuff,cyc*.3,.012*k,[250*(1-w.lv*.07),190*(1-w.lv*.07)],{low:900});nextPuff+=cyc*(out?.53:.47)*near(.95,1.05)}}
+  if((snortAt-=e*(go?1:.5))<0){snortAt=near(11,20);if(t>mouth&&!p.chew&&!w.sniff&&!w.rush)woof('snort')}
+  // held back: a small complaint now and then, not a siren
+  longing=w.taut&&w.hard&&w.lv<5&&!p.stun?longing+e:Math.max(0,longing-e*2);if(longing>.75&&t>mouth+1.6){longing=-1.2;woof('hm')}
+  for(const q of w.foes){const d=hyp(q.x-p.x,q.z-p.z);if(d<5.5&&q.st!=='dizzy'&&q.lv<=w.lv&&sp>.45&&t-woofAt>7&&t>mouth&&!p.chew&&(q.x-p.x)*p.vx+(q.z-p.z)*p.vz>0){woofAt=t;woof('woof')}else if(d<8&&q.st==='eat'&&t-foeAt>6){foeAt=t+near(0,4);scold('mutter',d/10)}}}
 function snd(k,p=0){if(!ac||muted||ac.state!=='running')return;const t=ac.currentTime,o=(f0,f1,d,v,type='sine',at=0)=>{const q=ac.createOscillator(),a=ac.createGain();q.type=type;q.frequency.setValueAtTime(f0,t+at);q.frequency.exponentialRampToValueAtTime(f1,t+at+d);a.gain.setValueAtTime(.0001,t+at);a.gain.exponentialRampToValueAtTime(v,t+at+.008);a.gain.exponentialRampToValueAtTime(.0001,t+at+d);q.connect(a).connect(ac.destination);q.start(t+at);q.stop(t+at+d+.02)},
   hiss=(f,d,v,f1=f,Qv=2)=>{const n=ac.createBufferSource(),b=ac.createBiquadFilter(),a=ac.createGain();n.buffer=noise(d);b.type='bandpass';b.frequency.setValueAtTime(f,t);b.frequency.exponentialRampToValueAtTime(f1,t+d);b.Q.value=Qv;a.gain.setValueAtTime(v,t);a.gain.exponentialRampToValueAtTime(.0001,t+d);n.connect(b).connect(a).connect(ac.destination);n.start()};
   if(k==='pop'){const f=330*2**([0,2,4,7,9,12,14,16,19,21,24][Math.min(10,p)]/12);hiss(900,.07,.16,2600);o(f,f*1.7,.08,.13)}else if(k==='gulp'){hiss(500,.14,.3,1800);o(300,90,.2,.22);o(140,70,.14,.16,'triangle',.12)}
