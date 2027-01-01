@@ -9,6 +9,8 @@
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-180.png">
 <style>
 html,body{margin:0;height:100%;background:#14141c;color:#fff;overflow:hidden;color-scheme:dark;font:700 16px/1.3 Inter,system-ui,"Segoe UI",sans-serif}
+/* iOS 26 gives a home screen app a viewport shorter than the screen unless the page is as tall as the screen (WebKit 301108) */
+@media (display-mode:standalone),(display-mode:fullscreen){html{min-height:min(100lvh,calc(100% + env(safe-area-inset-top,0px)))}}
 canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block;outline:none}
 #mute,#install{position:fixed;right:calc(12px + env(safe-area-inset-right,0px));bottom:calc(12px + env(safe-area-inset-bottom,0px));min-width:44px;height:44px;padding:0 14px;border:2px solid #fff;border-radius:22px;background:#14141c;color:#fff;font:inherit;font-size:14px;cursor:pointer}
 #install{right:auto;left:calc(12px + env(safe-area-inset-left,0px));border-color:#ffd91f;color:#ffd91f}body:not([data-s=pick]) #install,[hidden]{display:none!important}

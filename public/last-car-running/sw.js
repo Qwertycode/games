@@ -1,5 +1,5 @@
 // Written by `npm run stamp`. Everything is cached on the first visit, so the game opens with no network.
-const PREFIX = 'last-car-running-', VERSION = PREFIX + '225606af1025';
+const PREFIX = 'last-car-running-', VERSION = PREFIX + '38b7fcf0bfb0';
 const FILES = ["./","../shell.js","icon-180.png","icon-192.png","icon-512.png","manifest.webmanifest"];
 
 self.addEventListener('install', (e) => e.waitUntil((async () => {
