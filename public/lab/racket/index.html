@@ -31,6 +31,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 <div id="n" hidden><b>0</b><span></span></div>
 <div id="msg"><b></b><span></span></div>
 <div id="tune" hidden>
+  <label>Bounce<input type="range" id="t-spring" min="0.3" max="0.95" step="0.05"><output></output></label>
   <label>Power<input type="range" id="t-power" min="0.4" max="2.5" step="0.1"><output></output></label>
   <label>Tilt<input type="range" id="t-tilt" min="0.1" max="1.2" step="0.05"><output></output></label>
   <label>Gravity<input type="range" id="t-g" min="3" max="10" step="0.5"><output></output></label>
@@ -45,9 +46,9 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 // Metres and seconds. x right, y to the top of the screen, z up, 0 is where the hand usually holds the racket.
 // A phone cannot tell where it is in the room, but it feels every push. So the racket moves by short pushes, the world has no edges
 // and the camera follows: a small error only slides the racket a little, it never piles up into a wrong place.
-const DEF={power:1,tilt:.45,g:6,move:1.6,height:1.8},FLOOR=-1.2,LOST=-.4;
+const DEF={spring:.8,power:1,tilt:.3,g:6,move:1.6,height:1.8},FLOOR=-1.2,LOST=-.4,SWING=1,TOP=.65,SIDE=.35;
 class Sim{
-  constructor(cfg){this.cfg=cfg;this.R=.16;this.r=.026;this.E=.5;this.on={};this.reset()}
+  constructor(cfg){this.cfg=cfg;this.R=.16;this.r=.026;this.on={};this.reset()}
   reset(){this.st='ready';this.x=this.y=this.z=this.vx=this.vy=this.vz=0;this.rx=this.ry=this.rz=this.rvx=this.rvy=this.rvz=0;
     this.score=0;this.t=0;this.hist=[];this.peak=0;this.hitT=-1;this.used=0;this.counted=true;this.tx=this.ty=0;this.dz=0}
   // lean: which way the racket faces (small horizontal part of its normal), v: velocity of the hand
@@ -55,7 +56,8 @@ class Sim{
     this.rvx=vx*this.cfg.move;this.rvy=vy*this.cfg.move;this.rvz=vz*this.cfg.height;
     // evens hands out: a timid bump still lifts the ball, a wild one does not send it to the sky
     const up=vz>0?.9*vz**.6*Math.min(1,vz/.15):vz;
-    const k=this.cfg.tilt,l=Math.hypot(leanX,leanY)*k,m=l>.45?.45/l:1;
+    // a big swing twists the wrist: a slight tilt works in full, a strong one is held back
+    const k=this.cfg.tilt,l=Math.hypot(leanX,leanY)*k,m=l>.001?.2*Math.tanh(l/.2)/l:1;
     this.tx=leanX*k*m;this.ty=leanY*k*m;
     this.hist.push([this.t,up]);while(this.hist[0][0]<this.t-.1)this.hist.shift();
     if(this.st==='ready'||this.st==='roll'){
@@ -65,25 +67,28 @@ class Sim{
       else if(up<.1)this.peak=0;
     }else if(this.st==='fly'&&this.hitT>=0&&this.t-this.hitT<.11&&up>this.used){
       // the swing came a moment after the ball: still counts
-      this.push((up-this.used)*(1+this.E)*this.cfg.power);this.used=up;this.tryCount();
+      this.push((up-this.used)*SWING*this.cfg.power);this.used=up;this.tryCount();
     }
   }
   get nz(){return Math.sqrt(1-this.tx*this.tx-this.ty*this.ty)}
   get off(){return Math.hypot(this.x-this.rx,this.y-this.ry)}
   // where and when the ball comes back to the usual height of the racket
   get land(){const h=Math.max(0,this.z),t=(this.vz+Math.sqrt(this.vz*this.vz+2*this.cfg.g*h))/this.cfg.g;return{t,x:this.x+this.vx*t,y:this.y+this.vy*t}}
-  cap(){const m=Math.sqrt(2*this.cfg.g*.95);if(this.vz>m)this.vz=m;const h=Math.hypot(this.vx,this.vy);if(h>.9){this.vx*=.9/h;this.vy*=.9/h}}
+  cap(){const m=Math.sqrt(2*this.cfg.g*TOP),k=m*.55;if(this.vz>k)this.vz=k+(m-k)*Math.tanh((this.vz-k)/(m-k));const h=Math.hypot(this.vx,this.vy);if(h>SIDE){this.vx*=SIDE/h;this.vy*=SIDE/h}}
   push(j){this.vx+=j*this.tx;this.vy+=j*this.ty;this.vz+=j*this.nz;this.cap()}
   launch(p){this.st='fly';this.z=this.rz;this.dz=0;this.vz=0;this.hitT=this.t;this.used=p;this.counted=false;this.push(p*2*this.cfg.power);this.on.hit?.(this.vz);this.tryCount()}
-  tryCount(){if(!this.counted&&this.vz*this.vz/(2*this.cfg.g)>.1){this.counted=true;this.score++;this.on.score?.()}}
+  tryCount(){if(!this.counted&&this.used>.15&&this.vz*this.vz/(2*this.cfg.g)>.1){this.counted=true;this.score++;this.on.score?.()}}
   bounce(){
     let up=-9;for(const h of this.hist)up=Math.max(up,h[1]);
     up=Math.max(-.5,Math.min(up*this.cfg.power,3));
-    const n=this.nz,rel=this.vx*this.tx+this.vy*this.ty+(this.vz-up)*n,j=-(1+this.E)*rel;
+    // the rubber throws the ball back by itself (spring), the swing adds to it
+    const n=this.nz,vn=this.vx*this.tx+this.vy*this.ty+this.vz*n,out=-this.cfg.spring*vn+SWING*up,j=out-vn;
     this.z=this.rz;this.dz=0;
-    if(j<=0)return;
+    if(j<=0||vn-up>=0)return;
     const hard=-this.vz;
-    this.vx+=j*this.tx;this.vy+=j*this.ty;this.vz+=j*n;this.vx*=.9;this.vy*=.9;this.cap();
+    this.vx+=j*this.tx;this.vy+=j*this.ty;this.vz+=j*n;
+    // soft rubber grips the ball and sends it a little towards the middle
+    this.vx=this.vx*.75-(this.x-this.rx)*.5;this.vy=this.vy*.75-(this.y-this.ry)*.5;this.cap();
     this.hitT=this.t;this.used=Math.max(0,up/this.cfg.power);this.counted=false;
     this.on.hit?.(Math.max(this.vz,hard));
     if(this.vz-Math.max(0,up)<.3&&this.vz<.5){this.st='roll';this.vz=0;this.peak=0}else this.tryCount();
@@ -150,7 +155,7 @@ class Motion{
 
 const $=s=>document.querySelector(s),c=$('#c'),q=c.getContext('2d');
 const store={get(k,d){try{return JSON.parse(localStorage.getItem('racket-'+k))??d}catch{return d}},set(k,v){try{localStorage.setItem('racket-'+k,JSON.stringify(v))}catch{}}};
-const cfg={...DEF,...store.get('cfg',{})};
+const cfg={...DEF,...store.get('cfg2',{})};
 const sim=new Sim(cfg);
 const needAsk=typeof DeviceMotionEvent!=='undefined'&&typeof DeviceMotionEvent.requestPermission==='function';
 const mo=new Motion(needAsk?-1:1);
@@ -165,9 +170,9 @@ let ac;
 function sound(f,d,vol,type='triangle',to=f*.55){if(!ac)return;const t=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(to,t+d);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d)}
 const tick=(()=>{if(!needAsk)return()=>{try{navigator.vibrate?.(12)}catch{}};
   const l=document.createElement('label'),i=document.createElement('input');i.type='checkbox';i.setAttribute('switch','');i.tabIndex=-1;l.setAttribute('aria-hidden','true');l.style.cssText='position:fixed;left:0;top:0;opacity:0;pointer-events:none';l.append(i);document.body.append(l);return()=>l.click()})();
-let squash=0;
+let squash=0;const waves=[];
 sim.on={
-  hit(v){const k=Math.min(1,v/3);sound(420+k*380,.07+.05*k,.12+.35*k);tick();squash=.4+.6*k},
+  hit(v){const k=Math.min(1,v/3);sound(420+k*380,.07+.05*k,.12+.35*k);tick();squash=.4+.6*k;waves.push({x:sim.x-sim.rx,y:sim.y-sim.ry,t:0,k});if(waves.length>4)waves.shift();sound(150+k*60,.16,.1+.15*k,'sine',300+k*120)},
   score(){showScore();if(sim.score%10===0){sound(880,.12,.2,'sine',1320)}},
   grass(){sound(150,.1,.2,'sine',70)},
   lose(){mode='over';lostAt=performance.now();newBest=sim.score>best;if(newBest){best=sim.score;store.set('best',best)}sound(330,.35,.18,'triangle',120)}
@@ -210,7 +215,7 @@ addEventListener('pointermove',e=>{if(mouse){const m=Math.min(innerWidth,innerHe
 for(const t of['touchmove','gesturestart','dblclick'])document.addEventListener(t,e=>{if(!e.target.closest?.('#tune'))e.preventDefault()},{passive:false});
 
 $('#gear').onclick=()=>{$('#tune').hidden=!$('#tune').hidden};
-for(const k of['power','tilt','g','move','height']){const i=$('#t-'+k),o=i.nextElementSibling;i.value=cfg[k];o.textContent=cfg[k];i.oninput=()=>{cfg[k]=+i.value;o.textContent=i.value;store.set('cfg',cfg)}}
+for(const k of['spring','power','tilt','g','move','height']){const i=$('#t-'+k),o=i.nextElementSibling;i.value=cfg[k];o.textContent=cfg[k];i.oninput=()=>{cfg[k]=+i.value;o.textContent=i.value;store.set('cfg2',cfg)}}
 
 // ---- picture: we look down at the racket, the ball grows as it flies up to us
 let W,H,cx,cy,S;const CAM=1.6,cam={x:0,y:0};
@@ -243,6 +248,10 @@ function draw(){
   q.fillStyle='#c98d4e';q.beginPath();q.roundRect(-R*.15,R*.8,R*.3,R*.7,R*.13);q.fill();q.restore();
   circ(X-lx,Y-ly,R*1.05,'#8a5a2b');circ(X,Y,R*1.05,'#e0a766');circ(X,Y,R*.98,'#e5484d');
   q.strokeStyle='#fff5';q.lineWidth=3;q.beginPath();q.arc(X,Y,R*.3,0,7);q.stroke();
+  q.save();q.beginPath();q.arc(X,Y,R*.98,0,7);q.clip();
+  for(const w of waves){const a=1-w.t/.45;if(a<=0)continue;const x=X+w.x*P,y=Y-w.y*P;circ(x,y,R*(.25+.35*w.k)*a,`rgba(120,0,20,${.3*a})`);
+    q.strokeStyle=`rgba(255,255,255,${.55*a})`;q.lineWidth=5*a+1;q.beginPath();q.arc(x,y,R*(.15+w.t*3.2),0,7);q.stroke()}
+  q.restore();
   if(!below){
     const o=at(sim.x,sim.y,sim.rz),h=Math.max(0,sim.z-sim.rz);
     if(sim.off<sim.R)circ(o[0],o[1],sim.r*P*(1.1-h*.35),`rgba(70,0,10,${.45-h*.2})`);
@@ -253,7 +262,7 @@ function draw(){
 }
 let prev=performance.now(),acc=0;
 function frame(now){
-  const dt=Math.min(.05,(now-prev)/1000);prev=now;acc+=dt;squash*=Math.exp(-dt*12);
+  const dt=Math.min(.05,(now-prev)/1000);prev=now;acc+=dt;squash*=Math.exp(-dt*12);for(const w of waves)w.t+=dt;
   if(mouse){mouse.v=(mouse.v+(mouse.a||0)*dt)*Math.exp(-dt/.12);mouse.a=(mouse.a||0)>.1?mouse.a*Math.exp(-dt*12):0;
     if(mode==='ready'||mode==='play'){const k=8/cfg.move;sim.racket(-mouse.x*.15,-mouse.y*.15,(mouse.x*.35-sim.rx)*k,(mouse.y*.35-sim.ry)*k,mouse.v)}}
   while(acc>=1/240){sim.step(1/240);acc-=1/240}
