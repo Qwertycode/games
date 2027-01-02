@@ -34,26 +34,30 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
   <label>Power<input type="range" id="t-power" min="0.4" max="2.5" step="0.1"><output></output></label>
   <label>Tilt<input type="range" id="t-tilt" min="0.1" max="1.2" step="0.05"><output></output></label>
   <label>Gravity<input type="range" id="t-g" min="3" max="10" step="0.5"><output></output></label>
+  <label>Move<input type="range" id="t-move" min="0" max="4" step="0.2"><output></output></label>
+  <label>Height<input type="range" id="t-height" min="0" max="4" step="0.2"><output></output></label>
   <p id="info"></p>
 </div>
 <button id="gear">Tune</button>
 <script>
 'use strict';
 /*SIM*/
-// Metres and seconds. x right, y to the top of the screen, z up. The racket is a disc in the centre that only tilts:
-// a phone knows its tilt well, but not where it is in the room.
-const DEF={power:1,tilt:.45,g:6};
+// Metres and seconds. x right, y to the top of the screen, z up, 0 is where the hand usually holds the racket.
+// A phone cannot tell where it is in the room, but it feels every push. So the racket moves by short pushes, the world has no edges
+// and the camera follows: a small error only slides the racket a little, it never piles up into a wrong place.
+const DEF={power:1,tilt:.45,g:6,move:1.6,height:1.8},FLOOR=-1.2,LOST=-.4;
 class Sim{
   constructor(cfg){this.cfg=cfg;this.R=.16;this.r=.026;this.E=.5;this.on={};this.reset()}
-  reset(){this.st='ready';this.x=this.y=this.z=this.vx=this.vy=this.vz=0;this.score=0;this.t=0;this.hist=[];this.peak=0;this.hitT=-1;this.used=0;this.counted=true;this.tx=this.ty=0;this.air=0}
-  // lean: which way the racket faces (small horizontal part of its normal), up: its speed upwards
-  racket(leanX,leanY,up){
+  reset(){this.st='ready';this.x=this.y=this.z=this.vx=this.vy=this.vz=0;this.rx=this.ry=this.rz=this.rvx=this.rvy=this.rvz=0;
+    this.score=0;this.t=0;this.hist=[];this.peak=0;this.hitT=-1;this.used=0;this.counted=true;this.tx=this.ty=0;this.dz=0}
+  // lean: which way the racket faces (small horizontal part of its normal), v: velocity of the hand
+  racket(leanX,leanY,vx,vy,vz){
+    this.rvx=vx*this.cfg.move;this.rvy=vy*this.cfg.move;this.rvz=vz*this.cfg.height;
     // evens hands out: a timid bump still lifts the ball, a wild one does not send it to the sky
-    if(up>0)up=.9*up**.6*Math.min(1,up/.15);
+    const up=vz>0?.9*vz**.6*Math.min(1,vz/.15):vz;
     const k=this.cfg.tilt,l=Math.hypot(leanX,leanY)*k,m=l>.45?.45/l:1;
     this.tx=leanX*k*m;this.ty=leanY*k*m;
-    this.hist.push([this.t,up]);while(this.hist[0][0]<this.t-.12)this.hist.shift();
-    this.up=up;
+    this.hist.push([this.t,up]);while(this.hist[0][0]<this.t-.1)this.hist.shift();
     if(this.st==='ready'||this.st==='roll'){
       // a resting ball leaves the racket when the racket starts to slow down
       if(up>this.peak)this.peak=up;
@@ -65,57 +69,82 @@ class Sim{
     }
   }
   get nz(){return Math.sqrt(1-this.tx*this.tx-this.ty*this.ty)}
-  cap(){const m=Math.sqrt(2*this.cfg.g*1.0);if(this.vz>m)this.vz=m;const h=Math.hypot(this.vx,this.vy);if(h>.9){this.vx*=.9/h;this.vy*=.9/h}}
+  get off(){return Math.hypot(this.x-this.rx,this.y-this.ry)}
+  // where and when the ball comes back to the usual height of the racket
+  get land(){const h=Math.max(0,this.z),t=(this.vz+Math.sqrt(this.vz*this.vz+2*this.cfg.g*h))/this.cfg.g;return{t,x:this.x+this.vx*t,y:this.y+this.vy*t}}
+  cap(){const m=Math.sqrt(2*this.cfg.g*.95);if(this.vz>m)this.vz=m;const h=Math.hypot(this.vx,this.vy);if(h>.9){this.vx*=.9/h;this.vy*=.9/h}}
   push(j){this.vx+=j*this.tx;this.vy+=j*this.ty;this.vz+=j*this.nz;this.cap()}
-  launch(p){this.st='fly';this.z=0;this.vz=0;this.hitT=this.t;this.used=p;this.counted=false;this.push(p*2*this.cfg.power);this.on.hit?.(this.vz);this.tryCount()}
+  launch(p){this.st='fly';this.z=this.rz;this.dz=0;this.vz=0;this.hitT=this.t;this.used=p;this.counted=false;this.push(p*2*this.cfg.power);this.on.hit?.(this.vz);this.tryCount()}
   tryCount(){if(!this.counted&&this.vz*this.vz/(2*this.cfg.g)>.1){this.counted=true;this.score++;this.on.score?.()}}
   bounce(){
     let up=-9;for(const h of this.hist)up=Math.max(up,h[1]);
-    up=Math.max(-.2,Math.min(up*this.cfg.power,3));
+    up=Math.max(-.5,Math.min(up*this.cfg.power,3));
     const n=this.nz,rel=this.vx*this.tx+this.vy*this.ty+(this.vz-up)*n,j=-(1+this.E)*rel;
+    this.z=this.rz;this.dz=0;
     if(j<=0)return;
     const hard=-this.vz;
     this.vx+=j*this.tx;this.vy+=j*this.ty;this.vz+=j*n;this.vx*=.9;this.vy*=.9;this.cap();
-    this.z=0;this.hitT=this.t;this.used=Math.max(0,up/this.cfg.power);this.counted=false;
+    this.hitT=this.t;this.used=Math.max(0,up/this.cfg.power);this.counted=false;
     this.on.hit?.(Math.max(this.vz,hard));
-    if(this.vz<.3){this.st='roll';this.vz=0;this.peak=0}else this.tryCount();
+    if(this.vz-Math.max(0,up)<.3&&this.vz<.5){this.st='roll';this.vz=0;this.peak=0}else this.tryCount();
   }
   step(dt){
     this.t+=dt;
     const g=this.cfg.g;
-    if(this.st==='fly'){
-      this.vz-=g*dt;this.x+=this.vx*dt;this.y+=this.vy*dt;this.z+=this.vz*dt;
-      if(this.z<=0&&this.vz<0){if(Math.hypot(this.x,this.y)<this.R+this.r*.6)this.bounce();else this.lose()}
+    this.rx+=this.rvx*dt;this.ry+=this.rvy*dt;
+    this.rz=Math.max(-.28,Math.min(.4,(this.rz+this.rvz*dt)*Math.exp(-dt/.5)));
+    if(this.st==='ready'){this.x=this.rx;this.y=this.ry;this.z=this.rz}
+    else if(this.st==='fly'){
+      const was=this.dz;
+      this.vz-=g*dt;this.x+=this.vx*dt;this.y+=this.vy*dt;this.z+=this.vz*dt;this.dz=this.z-this.rz;
+      if(this.dz<=0&&was>-.03&&this.off<this.R+this.r*.6){
+        if(this.t-this.hitT<.13){this.z=this.rz;this.dz=0;if(this.vz<this.rvz)this.vz=Math.min(this.rvz,1.5)} // still the same touch
+        else this.bounce();
+      }else if(this.z<LOST)this.lose();
     }else if(this.st==='roll'){
-      this.vx+=g*this.tx*.7*dt;this.vy+=g*this.ty*.7*dt;const f=Math.exp(-dt*.9);this.vx*=f;this.vy*=f;
-      this.x+=this.vx*dt;this.y+=this.vy*dt;
-      if(Math.hypot(this.x,this.y)>this.R)this.lose();
+      // rolls down the slope, and the racket can slide from under it
+      this.vx+=g*this.tx*.7*dt;this.vy+=g*this.ty*.7*dt;const f=Math.exp(-dt*3);
+      this.vx=this.rvx+(this.vx-this.rvx)*f;this.vy=this.rvy+(this.vy-this.rvy)*f;
+      this.x+=this.vx*dt;this.y+=this.vy*dt;this.z=this.rz;this.dz=0;
+      if(this.off>this.R){this.st='fly';this.vz=0;this.dz=-.05;this.hitT=-1}
     }else if(this.st==='fall'){
       this.vz-=g*1.5*dt;this.x+=this.vx*dt;this.y+=this.vy*dt;this.z+=this.vz*dt;
-      if(this.z<-1.2){this.z=-1.2;if(Math.abs(this.vz)>.6)this.on.grass?.();this.vz*=-.45;this.vx*=.6;this.vy*=.6}
+      if(this.z<FLOOR){this.z=FLOOR;if(Math.abs(this.vz)>.6)this.on.grass?.();this.vz*=-.45;this.vx*=.6;this.vy*=.6}
     }
   }
-  lose(){this.st='fall';const h=Math.hypot(this.x,this.y)||1;const v=this.vx*this.x/h+this.vy*this.y/h;if(v<.25){this.vx+=(.25-v)*this.x/h;this.vy+=(.25-v)*this.y/h}this.on.lose?.()}
+  lose(){this.st='fall';this.rvx=this.rvy=this.rvz=0;this.on.lose?.()}
 }
-// Turns raw sensor events into tilt and upward speed
+const BIAS=.8,LEAK=1.2;
+// Turns raw sensor events into tilt and velocity of the hand
 class Motion{
-  constructor(sign){this.sign=sign;this.up=null;this.zero=null;this.v=0;this.last=0;this.flip=0}
+  constructor(sign){this.sign=sign;this.up=null;this.zero=null;this.last=0;this.flip=0;this.still()}
+  still(){this.v=this.vx=this.vy=this.bx=this.by=0;this.quiet=0}
   // a: acceleration without gravity or null, f: with gravity, t: seconds
   feed(a,f,t){
     const s=this.sign,dt=this.last?Math.min(.05,Math.max(.001,t-this.last)):.016;this.last=t;
     const F=[f.x*s,f.y*s,f.z*s];let A,U;
     if(a&&a.x!=null){A=[a.x*s,a.y*s,a.z*s];U=F.map((v,i)=>v-A[i])}
     else{const k=this.up?1-Math.exp(-dt/.35):1,o=this.up?this.up.map(v=>v*9.81):F;U=F.map((v,i)=>o[i]+(v-o[i])*k);A=F.map((v,i)=>v-U[i])}
-    const l=Math.hypot(...U)||1;this.up=U.map(v=>v/l);
-    let av=A[0]*this.up[0]+A[1]*this.up[1]+A[2]*this.up[2];if(Math.abs(av)<.15)av=0;
+    const l=Math.hypot(...U)||1,u=this.up=U.map(v=>v/l);
+    let av=A[0]*u[0]+A[1]*u[1]+A[2]*u[2];if(Math.abs(av)<.15)av=0;
     this.v=(this.v+av*dt)*Math.exp(-dt/.3);
+    // level directions: right of the screen and top of the screen, whatever the slope of the phone
+    const e=[1-u[0]*u[0],-u[0]*u[1],-u[0]*u[2]],n=Math.hypot(...e)||1,ex=e.map(v=>v/n),ey=[u[1]*ex[2]-u[2]*ex[1],u[2]*ex[0]-u[0]*ex[2],u[0]*ex[1]-u[1]*ex[0]];
+    let ax=A[0]*ex[0]+A[1]*ex[1]+A[2]*ex[2],ay=A[0]*ey[0]+A[1]*ey[1]+A[2]*ey[2];
+    // a sensor always lies a little to one side: learn that and take it away, or the racket creeps. Real pushes do not count
+    const q=Math.hypot(ax-this.bx,ay-this.by)/.3,b=(1-Math.exp(-dt/BIAS))/(1+q*q*q*q);this.bx+=(ax-this.bx)*b;this.by+=(ay-this.by)*b;ax-=this.bx;ay-=this.by;
+    // no sideways push for a moment means that the hand has stopped: drop what is left of the speed
+    this.quiet=Math.hypot(ax,ay)<.4?this.quiet+dt:0;
+    const k=Math.exp(-dt/(this.quiet>.09?.15:LEAK));this.vx=(this.vx+ax*dt)*k;this.vy=(this.vy+ay*dt)*k;
     // face up must read as face up: if a browser counts the axes the other way, turn them over
-    this.flip=this.up[2]<-.7?this.flip+dt:0;if(this.flip>1){this.sign*=-1;this.up=this.zero=null;this.v=0;this.flip=0}
+    this.flip=u[2]<-.7?this.flip+dt:0;if(this.flip>1){this.sign*=-1;this.up=this.zero=null;this.still();this.flip=0}
     return dt;
   }
   settle(dt){if(!this.up)return;const k=this.zero?1-Math.exp(-dt/.25):1;this.zero=this.zero?this.zero.map((v,i)=>v+(this.up[i]-v)*k):[...this.up]}
   get flat(){return !!this.up&&this.up[2]>.6}
-  lean(angle){if(!this.up||!this.zero)return[0,0];const x=this.zero[0]-this.up[0],y=this.zero[1]-this.up[1],c=Math.cos(angle),s=Math.sin(angle);return[x*c-y*s,x*s+y*c]}
+  turn(x,y,angle){const c=Math.cos(angle),s=Math.sin(angle);return[x*c-y*s,x*s+y*c]}
+  lean(angle){return this.up&&this.zero?this.turn(this.zero[0]-this.up[0],this.zero[1]-this.up[1],angle):[0,0]}
+  slide(angle){return this.turn(this.vx,this.vy,angle)}
 }
 /*SIM*/
 
@@ -152,7 +181,7 @@ function onMotion(e){
   if(mode==='ready'&&sim.st==='ready'&&Math.abs(mo.v)<.12)mo.settle(dt);
   lastUp=Math.max(mo.v,lastUp*Math.exp(-dt/1.5));
   if(mode==='ready'&&!mo.flat){sim.peak=0;return}
-  if(mode==='ready'||mode==='play')sim.racket(...mo.lean(turn()),mo.v);
+  if(mode==='ready'||mode==='play')sim.racket(...mo.lean(turn()),...mo.slide(turn()),mo.v);
 }
 let lock;const awake=async()=>{try{lock=await navigator.wakeLock?.request('screen')}catch{}};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&mode!=='start'){awake();ac?.resume?.()}});
@@ -165,9 +194,9 @@ async function start(){
   }
   window.addEventListener('devicemotion',onMotion);
   ready();
-  setTimeout(()=>{if(!events){mouse={x:0,y:0,v:0};say('No motion sensor here','Mouse tilts the racket, click swings it.')}},1200);
+  setTimeout(()=>{if(!events){mouse={x:0,y:0,v:0};say('No motion sensor here','Mouse moves the racket, click swings it.')}},1200);
 }
-function ready(){mode='ready';sim.reset();mo.zero=null;mo.v=0;$('#n').hidden=false;showScore()}
+function ready(){mode='ready';sim.reset();mo.zero=null;mo.still();cam.x=cam.y=0;$('#n').hidden=false;showScore()}
 
 addEventListener('pointerdown',e=>{
   if(e.target.closest('#gear,#tune'))return;
@@ -181,36 +210,44 @@ addEventListener('pointermove',e=>{if(mouse){const m=Math.min(innerWidth,innerHe
 for(const t of['touchmove','gesturestart','dblclick'])document.addEventListener(t,e=>{if(!e.target.closest?.('#tune'))e.preventDefault()},{passive:false});
 
 $('#gear').onclick=()=>{$('#tune').hidden=!$('#tune').hidden};
-for(const k of['power','tilt','g']){const i=$('#t-'+k),o=i.nextElementSibling;i.value=cfg[k];o.textContent=cfg[k];i.oninput=()=>{cfg[k]=+i.value;o.textContent=i.value;store.set('cfg',cfg)}}
+for(const k of['power','tilt','g','move','height']){const i=$('#t-'+k),o=i.nextElementSibling;i.value=cfg[k];o.textContent=cfg[k];i.oninput=()=>{cfg[k]=+i.value;o.textContent=i.value;store.set('cfg',cfg)}}
 
 // ---- picture: we look down at the racket, the ball grows as it flies up to us
-let W,H,cx,cy,S;const CAM=1.75;
-function size(){const d=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;c.width=W*d;c.height=H*d;q.setTransform(d,0,0,d,0,0);cx=W/2;cy=H*.43;S=Math.min(W*.4,H*.23)/sim.R}
+let W,H,cx,cy,S;const CAM=1.6,cam={x:0,y:0};
+function size(){const d=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;c.width=W*d;c.height=H*d;q.setTransform(d,0,0,d,0,0);cx=W/2;cy=H*.44;S=Math.min(W*.27,H*.17)/sim.R}
 addEventListener('resize',size);size();
-const tufts=Array.from({length:70},(_,i)=>[(i*.6180339)%1,(i*.3819+i*i*.0137)%1,i%3]);
+const tufts=Array.from({length:90},(_,i)=>[(i*.6180339)%1,(i*.3819+i*i*.0137)%1,i%3]);
 const circ=(x,y,r,f)=>{q.fillStyle=f;q.beginPath();q.arc(x,y,Math.max(0,r),0,7);q.fill()};
+const per=z=>CAM/(CAM-z),at=(x,y,z)=>{const p=per(z)*S;return[cx+(x-cam.x)*p,cy-(y-cam.y)*p,p]};
 function ball(x,y,r,sq){
   q.save();q.translate(x,y);q.scale(1+sq*.16,1+sq*.16);
   circ(0,0,r,'#c98a00');circ(0,-r*.05,r*.94,'#ffd23f');circ(-r*.32,-r*.36,r*.26,'#fff3b8');q.restore();
 }
+function look(dt){
+  // between the racket and the ball, so that both stay on the screen
+  const k=1-Math.exp(-dt/.22),f=sim.st==='fly'?.5:0,l=f?sim.land:sim;
+  cam.x+=(sim.rx+(l.x-sim.rx)*f-cam.x)*k;cam.y+=(sim.ry+(l.y-sim.ry)*f-cam.y)*k;
+}
 function draw(){
   q.fillStyle='#7cc96b';q.fillRect(0,0,W,H);
-  for(const[a,b,k]of tufts){q.fillStyle=k?'#6cba5c':'#8ed67e';q.beginPath();q.ellipse(a*W,b*H,9+k*4,4+k,0,0,7);q.fill()}
-  const R=sim.R*S,lx=sim.tx*46,ly=-sim.ty*46,p=v=>CAM/(CAM-v),bx=cx+sim.x*S*p(sim.z),by=cy-sim.y*S*p(sim.z),br=sim.r*S*p(sim.z)*1.15;
-  const below=sim.st==='fall'&&sim.z<-.02;
-  if(below){if(sim.z<-.9)circ(bx+3,by+5,br*1.1,'#5aa54c');ball(bx,by,br,0)}
-  // racket: the side that faces down shows more of its edge
-  circ(cx+8,cy+16,R*1.06,'#0002');
-  q.save();q.translate(cx,cy);
-  q.fillStyle='#8a5a2b';q.beginPath();q.roundRect(-R*.15-lx*.6,R*.8-ly*.6+4,R*.3,R*.63,R*.13);q.fill();
-  q.fillStyle='#c98d4e';q.beginPath();q.roundRect(-R*.15,R*.8,R*.3,R*.6,R*.13);q.fill();q.restore();
-  circ(cx-lx,cy-ly,R*1.05,'#8a5a2b');circ(cx,cy,R*1.05,'#e0a766');circ(cx,cy,R*.99,'#e5484d');
-  q.strokeStyle='#fff5';q.lineWidth=3;q.beginPath();q.arc(cx,cy,R*.3,0,7);q.stroke();
+  const gp=per(FLOOR)*S,ww=W+60,hh=H+60,mod=(v,m)=>((v%m)+m)%m;
+  for(const[a,b,k]of tufts){q.fillStyle=k?'#6cba5c':'#8ed67e';q.beginPath();q.ellipse(mod(a*ww-cam.x*gp,ww)-30,mod(b*hh+cam.y*gp,hh)-30,9+k*4,4+k,0,0,7);q.fill()}
+  const[X,Y,P]=at(sim.rx,sim.ry,sim.rz),R=sim.R*P,lx=sim.tx*40,ly=-sim.ty*40,[bx,by,bp]=at(sim.x,sim.y,sim.z),br=sim.r*bp*1.15;
+  const below=(sim.st==='fall'||sim.st==='fly')&&sim.z<sim.rz-.02;
+  const[gx,gy]=at(sim.x,sim.y,FLOOR);if(sim.st==='fly'||sim.st==='fall')circ(gx+4,gy+6,sim.r*gp*1.5,'#4f9a4255');
+  // the higher the racket, the farther its shadow
+  const up=(sim.rz-FLOOR)*26;circ(X+up*.55,Y+up,R*(1-sim.rz*.5),'#00000026');
+  if(below)ball(bx,by,br,0);
+  q.save();q.translate(X,Y);
+  q.fillStyle='#8a5a2b';q.beginPath();q.roundRect(-R*.15-lx*.6,R*.8-ly*.6+4,R*.3,R*.73,R*.13);q.fill();
+  q.fillStyle='#c98d4e';q.beginPath();q.roundRect(-R*.15,R*.8,R*.3,R*.7,R*.13);q.fill();q.restore();
+  circ(X-lx,Y-ly,R*1.05,'#8a5a2b');circ(X,Y,R*1.05,'#e0a766');circ(X,Y,R*.98,'#e5484d');
+  q.strokeStyle='#fff5';q.lineWidth=3;q.beginPath();q.arc(X,Y,R*.3,0,7);q.stroke();
   if(!below){
-    const sx=cx+sim.x*S,sy=cy-sim.y*S,inside=Math.hypot(sim.x,sim.y)<sim.R,h=Math.max(0,sim.z);
-    if(inside){circ(sx,sy,sim.r*S*(1.1-h*.35),`rgba(70,0,10,${.45-h*.2})`);
-      // ring closes as the ball comes down: swing when it meets the ball
-      if(sim.st==='fly'&&h>.02){q.strokeStyle=`rgba(255,255,255,${.75-h*.5})`;q.lineWidth=3;q.beginPath();q.arc(sx,sy,sim.r*S*(1.15+h*3.2),0,7);q.stroke()}}
+    const o=at(sim.x,sim.y,sim.rz),h=Math.max(0,sim.z-sim.rz);
+    if(sim.off<sim.R)circ(o[0],o[1],sim.r*P*(1.1-h*.35),`rgba(70,0,10,${.45-h*.2})`);
+    // ring: where the ball will come down. It closes as the ball gets there: be under it and bump
+    if(sim.st==='fly'){const l=sim.land,w=at(l.x,l.y,0);q.strokeStyle='#fff';q.lineWidth=3.5;q.beginPath();q.arc(w[0],w[1],sim.r*S*(1.2+l.t*2.4),0,7);q.stroke();circ(w[0],w[1],3.5,'#fff')}
     ball(bx,by,br,squash);
   }
 }
@@ -218,16 +255,16 @@ let prev=performance.now(),acc=0;
 function frame(now){
   const dt=Math.min(.05,(now-prev)/1000);prev=now;acc+=dt;squash*=Math.exp(-dt*12);
   if(mouse){mouse.v=(mouse.v+(mouse.a||0)*dt)*Math.exp(-dt/.12);mouse.a=(mouse.a||0)>.1?mouse.a*Math.exp(-dt*12):0;
-    if(mode==='ready'||mode==='play')sim.racket(mouse.x*.35,mouse.y*.35,mouse.v)}
+    if(mode==='ready'||mode==='play'){const k=8/cfg.move;sim.racket(-mouse.x*.15,-mouse.y*.15,(mouse.x*.35-sim.rx)*k,(mouse.y*.35-sim.ry)*k,mouse.v)}}
   while(acc>=1/240){sim.step(1/240);acc-=1/240}
   if(mode==='ready'&&sim.st!=='ready')mode='play';
-  if(mode==='start')say('Tap to start','Your phone is the racket. Allow motion, hold it flat in your hand, screen up.');
-  else if(mode==='ready'){if(!mouse&&events&&!mo.flat)say('Hold it flatter','Screen up, like a tray.');else if(!mouse||sim.t>3)say('Bump it up','Small gentle bumps are enough. Hold on tight!')}
+  if(mode==='start')say('Tap to start','Your phone is the racket: bump it up, move it, tilt it. Allow motion and hold it flat, screen up.');
+  else if(mode==='ready'){if(!mouse&&events&&!mo.flat)say('Hold it flatter','Screen up, like a tray.');else if(!mouse||sim.t>3)say('Bump it up','Then move the phone to stay under the ball. Small moves are enough, hold on tight!')}
   else if(mode==='play')say('');
   else if(now-lostAt>500)say(newBest?'New best!':'Dropped it','Tap to try again');
-  if(!$('#tune').hidden)$('#info').textContent=mouse?'Mouse mode':`Last swing ${lastUp.toFixed(2)} m/s, lean ${mo.lean(turn()).map(v=>Math.round(Math.asin(Math.max(-1,Math.min(1,v)))*57.3)+'°').join(' ')}`;
+  if(!$('#tune').hidden)$('#info').textContent=mouse?'Mouse mode':`Last swing ${lastUp.toFixed(2)} m/s, tilt ${mo.lean(turn()).map(v=>Math.round(Math.asin(Math.max(-1,Math.min(1,v)))*57.3)+'°').join(' ')}`;
   $('#msg').hidden=!$('#tune').hidden;
-  draw();requestAnimationFrame(frame);
+  look(dt);draw();requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
 </script>
