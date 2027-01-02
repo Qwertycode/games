@@ -33,8 +33,9 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 <div id="tune" hidden>
   <label>Bounce<input type="range" id="t-spring" min="0.5" max="1" step="0.05"><output></output></label>
   <label>Power<input type="range" id="t-power" min="0.5" max="4" step="0.25"><output></output></label>
-  <label>Gravity<input type="range" id="t-g" min="2" max="10" step="0.5"><output></output></label>
-  <label>String<input type="range" id="t-string" min="0" max="40" step="2"><output></output></label>
+  <label>Gravity<input type="range" id="t-g" min="3" max="12" step="0.5"><output></output></label>
+  <label>Move<input type="range" id="t-move" min="0" max="3" step="0.2"><output></output></label>
+  <label>Calm<input type="range" id="t-calm" min="0" max="40" step="2"><output></output></label>
   <p id="info"></p>
 </div>
 <button id="gear">Tune</button>
@@ -43,58 +44,67 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 /*SIM*/
 // Everything is counted from the phone: the screen is the racket, x right, y to the top of the screen, z out of the screen.
 // Seen from a moving phone, a free ball is pushed by exactly what the sensor feels, with the opposite sign. So the signal drives the ball
-// directly: nothing is guessed about where the phone is, and nothing can drift. Tilt the phone by 45 degrees and the ball falls off it.
-const DEF={spring:.9,power:1.5,g:5,string:20},SLACK=.1,GOOD=.14,SIDE=1.1,CALM=3; // sideways the string is firmer than upwards: 45 degrees still wins over it, a shaky hand does not
+// directly: nobody guesses where the phone is, and the racket cannot creep away from the hand.
+const DEF={spring:.95,power:2,g:8,move:1,calm:18},GOOD=.1,TOP=.6,LOST=-.3,SERVE=2.2;
 class Sim{
-  constructor(cfg){this.cfg=cfg;this.R=.16;this.r=.024;this.on={};this.up=[0,0,1];this.acc=[0,0,0];this.reset()}
-  reset(){this.st='ready';this.p=[0,0,0];this.v=[0,0,0];this.score=0;this.t=0;this.rest=true;this.restT=0;this.top=0;this.counted=true;this.hitT=-1}
-  // up: where the sky is, a: how the hand pushes the phone, both along the axes of the screen
-  feel(up,a){
+  constructor(cfg){this.cfg=cfg;this.R=.16;this.r=.026;this.on={};this.up=[0,0,1];this.acc=[0,0,0];this.reset()}
+  reset(){this.st='ready';this.p=[0,0,0];this.v=[0,0,0];this.score=0;this.t=0;this.rest=true;this.restT=0;this.counted=true;this.hitT=-1;this.swingT=-9}
+  // up: where the sky is, a: how the hand pushes the phone, both along the axes of the screen, swing: speed of the hand upwards
+  feel(raw,a,swing=0){
+    // a shaking hand tilts by a few degrees all the time: small tilts are softened, big ones are real
+    const l=Math.hypot(raw[0],raw[1]),ang=Math.atan2(l,raw[2]),e=ang*ang/(ang+this.cfg.calm/57.3+1e-6),k=l>1e-6?Math.sin(e)/l:0,up=[raw[0]*k,raw[1]*k,Math.cos(e)];
     // the phone turned: for the ball that means that the world turned the other way
     const o=this.up,c=o[0]*up[0]+o[1]*up[1]+o[2]*up[2],w=[o[1]*up[2]-o[2]*up[1],o[2]*up[0]-o[0]*up[2],o[0]*up[1]-o[1]*up[0]];
-    if(c>-.9&&!this.rest){const k=1/(1+c);for(const q of[this.p,this.v]){const d=(w[0]*q[0]+w[1]*q[1]+w[2]*q[2])*k,x=w[1]*q[2]-w[2]*q[1],y=w[2]*q[0]-w[0]*q[2],z=w[0]*q[1]-w[1]*q[0];
+    if(c>-.9&&!this.rest&&this.st==='play'){const k=1/(1+c);for(const q of[this.p,this.v]){const d=(w[0]*q[0]+w[1]*q[1]+w[2]*q[2])*k,x=w[1]*q[2]-w[2]*q[1],y=w[2]*q[0]-w[0]*q[2],z=w[0]*q[1]-w[1]*q[0];
       q[0]=q[0]*c+x+w[0]*d;q[1]=q[1]*c+y+w[1]*d;q[2]=q[2]*c+z+w[2]*d}}
-    this.up=up;this.acc=a;
+    this.up=up;this.acc=a;if(swing>.1)this.swingT=this.t;
   }
   get off(){return Math.hypot(this.p[0],this.p[1])}
+  // where and when the ball comes back to the racket
+  get land(){const{p,v,up,cfg}=this,g=Math.max(1,cfg.g*up[2]),t=(v[2]+Math.sqrt(Math.max(0,v[2]*v[2]+2*g*Math.max(0,p[2]))))/g;return{t,x:p[0]+v[0]*t-up[0]*cfg.g*t*t/2,y:p[1]+v[1]*t-up[1]*cfg.g*t*t/2}}
   step(dt){
     this.t+=dt;
-    const{p,v,up,acc,cfg}=this,len=Math.hypot(...p),pull=len>SLACK?cfg.string*(this.st==='hang'?1.3:1)*(len-SLACK)/len:0,hang=this.st==='hang',f=[0,1,2].map(i=>-up[i]*cfg.g-acc[i]*cfg.power-p[i]*(i<2&&!hang?cfg.string*SIDE:pull)-v[i]*(hang?2.5:i<2?CALM:.2));
+    const{p,v,up,acc,cfg}=this;
+    if(this.st==='fall'){v[2]-=12*dt;for(const i of[0,1,2])p[i]+=v[i]*dt;if(p[2]<-1){p[2]=-1;if(v[2]<-.6)this.on.grass?.();v[2]*=-.45;v[0]*=.6;v[1]*=.6}return}
+    const f=[-up[0]*cfg.g-acc[0]*cfg.move,-up[1]*cfg.g-acc[1]*cfg.move,-up[2]*cfg.g-acc[2]*cfg.power];
     if(this.rest){
       // lies on the racket: pressed down it stays, and leaves when the racket stops under it
       this.restT+=dt;
-      if(f[2]>.5){v[2]+=f[2]*dt;p[2]+=v[2]*dt;if(v[2]>.12){this.rest=false;this.st='play';v[2]=Math.max(v[2],1.7);this.on.hit?.(1.7);this.hitT=this.t;this.counted=false;this.count()}}
+      if(f[2]>.5){v[2]+=f[2]*dt;p[2]+=v[2]*dt;if(v[2]>.12){this.rest=false;this.st='play';v[2]=Math.max(v[2],SERVE);this.hitT=this.t;this.counted=false;this.on.hit?.(SERVE)}}
       else{v[2]=0;p[2]=0}
       if(this.st==='ready'){p[0]=p[1]=v[0]=v[1]=0;return}
-      for(const i of[0,1]){v[i]+=f[i]*.7*dt;p[i]+=v[i]*dt}
+      for(const i of[0,1]){v[i]=(v[i]+f[i]*.7*dt)*Math.exp(-dt*2);p[i]+=v[i]*dt}
       if(this.off>this.R)this.rest=false;
       return;
     }
     const was=p[2];
-    for(const i of[0,1,2]){v[i]+=f[i]*dt;p[i]+=v[i]*dt}
-    if(this.st==='hang')return;
-    if(was>=0&&p[2]<0&&this.off<this.R+this.r*.3){
-      const hard=-v[2];p[2]=0;v[0]*=.9;v[1]*=.9;
-      const out=Math.min(hard*cfg.spring,4.2);
+    for(const i of[0,1,2])v[i]+=f[i]*dt;
+    // never higher than TOP: the ball stays in sight and comes back soon
+    const top=Math.sqrt(2*cfg.g*Math.max(.0001,TOP-p[2]));if(v[2]>top)v[2]=top;
+    v[0]*=1-.3*dt;v[1]*=1-.3*dt;
+    for(const i of[0,1,2])p[i]+=v[i]*dt;
+    if(was>-.03&&p[2]<0&&v[2]<0&&this.off<this.R+this.r*.6){
+      const out=-v[2]*cfg.spring;p[2]=0;
+      // soft rubber grips the ball and sends it a little towards the middle
+      v[0]=v[0]*.75-p[0]*.5;v[1]=v[1]*.75-p[1]*.5;
       if(out<.3){this.rest=true;this.restT=0;v[2]=0;return}
-      v[2]=out;this.hitT=this.t;this.top=0;this.counted=false;this.on.hit?.(out);
+      v[2]=out;if(out>.8||this.t-this.hitT>.15)this.on.hit?.(out);
+      if(this.t-this.hitT>.15){this.hitT=this.t;this.counted=false}
     }
-    if(p[2]>this.top)this.top=p[2];
-    this.count();
-    if(p[2]<-.05){this.st='hang';this.on.lose?.()}
+    // a bounce counts when the ball got up and the hand did something for it
+    if(!this.counted&&p[2]>GOOD&&this.swingT>this.hitT-.25){this.counted=true;this.score++;this.on.score?.()}
+    if(p[2]<LOST){this.st='fall';this.on.lose?.()}
   }
-  // a bounce counts when the ball really got up
-  count(){if(!this.counted&&this.p[2]>GOOD){this.counted=true;this.score++;this.on.score?.()}}
 }
 // Sorts the raw signal into "where the sky is" and "how the hand pushes"
 class Motion{
-  constructor(sign){this.sign=sign;this.up=null;this.a=[0,0,0];this.last=0;this.flip=0;this.hz=0}
+  constructor(sign){this.sign=sign;this.up=null;this.a=[0,0,0];this.v=[0,0,0];this.last=0;this.flip=0;this.hz=0}
   feed(a,f,t){
     const s=this.sign,dt=this.last?Math.min(.05,Math.max(.001,t-this.last)):.016;this.last=t;this.hz+=(1/dt-this.hz)*.03;
     const F=[f.x*s,f.y*s,f.z*s];let A,U;
     if(a&&a.x!=null){A=[a.x*s,a.y*s,a.z*s];U=F.map((v,i)=>v-A[i])}
     else{const k=this.up?1-Math.exp(-dt/.35):1,o=this.up?this.up.map(v=>v*9.81):F;U=F.map((v,i)=>o[i]+(v-o[i])*k);A=F.map((v,i)=>v-U[i])}
-    const l=Math.hypot(...U)||1;this.up=U.map(v=>v/l);this.a=A;
+    const l=Math.hypot(...U)||1;this.up=U.map(v=>v/l);this.a=A;this.v=this.v.map((v,i)=>(v+A[i]*dt)*Math.exp(-dt/.3));
     // face up must read as face up: if a browser counts the axes the other way, turn them over
     this.flip=this.up[2]<-.7?this.flip+dt:0;if(this.flip>1){this.sign*=-1;this.flip=0}
   }
@@ -105,11 +115,11 @@ class Motion{
 
 const $=s=>document.querySelector(s),c=$('#c'),q=c.getContext('2d');
 const store={get(k,d){try{return JSON.parse(localStorage.getItem('racket-'+k))??d}catch{return d}},set(k,v){try{localStorage.setItem('racket-'+k,JSON.stringify(v))}catch{}}};
-const cfg={...DEF,...store.get('cfg3',{})};
+const cfg={...DEF,...store.get('cfg5',{})};
 const sim=new Sim(cfg);
 const needAsk=typeof DeviceMotionEvent!=='undefined'&&typeof DeviceMotionEvent.requestPermission==='function';
 const mo=new Motion(needAsk?-1:1);
-let mode='start',best=store.get('best4',0),lostAt=0,events=0,newBest=false,mouse=null;
+let mode='start',best=store.get('best5',0),lostAt=0,events=0,newBest=false,mouse=null;
 
 // ---- text
 const say=(a,b='')=>{const m=$('#msg');if(m.a===a&&m.b===b)return;m.a=a;m.b=b;m.children[0].textContent=a;m.children[1].textContent=b};
@@ -120,12 +130,12 @@ let ac;
 function sound(f,d,vol,type='triangle',to=f*.55){if(!ac)return;const t=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(to,t+d);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d)}
 const tick=(()=>{if(!needAsk)return()=>{try{navigator.vibrate?.(12)}catch{}};
   const l=document.createElement('label'),i=document.createElement('input');i.type='checkbox';i.setAttribute('switch','');i.tabIndex=-1;l.setAttribute('aria-hidden','true');l.style.cssText='position:fixed;left:0;top:0;opacity:0;pointer-events:none';l.append(i);document.body.append(l);return()=>l.click()})();
-let squash=0;const waves=[];
+const hand=[0,0,0],lawn=[0,0,0];let squash=0;const waves=[];
 sim.on={
   hit(v){const k=Math.min(1,v/3);sound(420+k*380,.07+.05*k,.12+.35*k);tick();squash=.4+.6*k;waves.push({x:sim.p[0],y:sim.p[1],t:0,k});if(waves.length>4)waves.shift();sound(150+k*60,.16,.1+.15*k,'sine',300+k*120)},
   score(){showScore();if(sim.score%10===0){sound(880,.12,.2,'sine',1320)}},
   grass(){sound(150,.1,.2,'sine',70)},
-  lose(){mode='over';lostAt=performance.now();newBest=sim.score>best;if(newBest){best=sim.score;store.set('best4',best)}sound(330,.35,.18,'triangle',120)}
+  lose(){mode='over';lostAt=performance.now();newBest=sim.score>best;if(newBest){best=sim.score;store.set('best5',best)}sound(330,.35,.18,'triangle',120)}
 };
 
 // ---- sensors
@@ -135,7 +145,7 @@ function onMotion(e){
   events++;mo.feed(e.acceleration,f,performance.now()/1000);
   feel();
 }
-function feel(){if(mode==='ready'&&!mo.flat)sim.feel(mo.turn(mo.up,turn()),[0,0,0]);else if(mode!=='start')sim.feel(mo.turn(mo.up,turn()),mo.turn(mo.a,turn()))}
+function feel(){if(mode==='ready'&&!mo.flat)sim.feel(mo.turn(mo.up,turn()),[0,0,0]);else if(mode!=='start'){const a=turn(),v=mo.turn(mo.v,a);sim.feel(mo.turn(mo.up,a),mo.turn(mo.a,a),v[2]);for(const i of[0,1,2])hand[i]=v[i]}}
 let lock;const awake=async()=>{try{lock=await navigator.wakeLock?.request('screen')}catch{}};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&mode!=='start'){awake();ac?.resume?.()}});
 
@@ -163,11 +173,11 @@ addEventListener('pointermove',e=>{if(mouse){const m=Math.min(innerWidth,innerHe
 for(const t of['touchmove','gesturestart','dblclick'])document.addEventListener(t,e=>{if(!e.target.closest?.('#tune'))e.preventDefault()},{passive:false});
 
 $('#gear').onclick=()=>{$('#tune').hidden=!$('#tune').hidden};
-for(const k of['spring','power','g','string']){const i=$('#t-'+k),o=i.nextElementSibling;i.value=cfg[k];o.textContent=cfg[k];i.oninput=()=>{cfg[k]=+i.value;o.textContent=i.value;store.set('cfg3',cfg)}}
+for(const k of['spring','power','g','move','calm']){const i=$('#t-'+k),o=i.nextElementSibling;i.value=cfg[k];o.textContent=cfg[k];i.oninput=()=>{cfg[k]=+i.value;o.textContent=i.value;store.set('cfg5',cfg)}}
 
-// ---- picture: the screen is the racket, we look straight at it, and the ball on a rubber string grows as it flies up to us
+// ---- picture: the screen is the racket, we look straight at it, and the ball grows as it flies up to us
 let W,H,cx,cy,S;const CAM=.95;
-function size(){const d=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;c.width=W*d;c.height=H*d;q.setTransform(d,0,0,d,0,0);cx=W/2;cy=H*.45;S=Math.min(W*.43,H*.27)/sim.R}
+function size(){const d=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;c.width=W*d;c.height=H*d;q.setTransform(d,0,0,d,0,0);cx=W/2;cy=H*.45;S=Math.min(W*.3,H*.19)/sim.R}
 addEventListener('resize',size);size();
 const tufts=Array.from({length:90},(_,i)=>[(i*.6180339)%1,(i*.3819+i*i*.0137)%1,i%3]);
 const circ=(x,y,r,f)=>{q.fillStyle=f;q.beginPath();q.arc(x,y,Math.max(0,r),0,7);q.fill()};
@@ -176,47 +186,51 @@ function ball(x,y,r,sq){
   q.save();q.translate(x,y);q.scale(1+sq*.16,1+sq*.16);
   circ(0,0,r,'#c98a00');circ(0,-r*.05,r*.94,'#ffd23f');circ(-r*.32,-r*.36,r*.26,'#fff3b8');q.restore();
 }
-function string(x,y){
-  const len=Math.hypot(...sim.p),tight=Math.min(1,len/SLACK),d=Math.hypot(x-cx,y-cy)||1,sag=(1-tight)*22+4;
-  q.lineCap='round';
-  for(const[w,col]of[[7,'#7a1c20'],[4,'#ffe9c7']]){q.strokeStyle=col;q.lineWidth=w*(1.1-.35*Math.min(1,len/.5));q.beginPath();q.moveTo(cx,cy);q.quadraticCurveTo((cx+x)/2-(y-cy)/d*sag,(cy+y)/2+(x-cx)/d*sag,x,y);q.stroke()}
-}
-function draw(){
-  // the lawn stays where it is: it slides under the racket when the phone tilts
-  const gx=-sim.up[0]*260,gy=sim.up[1]*260,ww=W+60,hh=H+60,mod=(v,m)=>((v%m)+m)%m;
+function draw(dt){
+  // the racket is the phone, so it stays, and the lawn slides under it. Only a picture: the ball does not depend on it
+  for(const i of[0,1])lawn[i]+=hand[i]*dt*cfg.move;lawn[2]=(lawn[2]+hand[2]*dt*1.5)*Math.exp(-dt/.35);
+  const lift=Math.max(-.15,Math.min(.25,lawn[2])),z=1+lift*.55,far=1-lift*.5;
+  const gx=-sim.up[0]*300-lawn[0]*S*.6,gy=sim.up[1]*300+lawn[1]*S*.6,ww=W+120,hh=H+120,mod=(v,m)=>((v%m)+m)%m;
   q.fillStyle='#7cc96b';q.fillRect(0,0,W,H);
-  for(const[a,b,k]of tufts){q.fillStyle=k?'#6cba5c':'#8ed67e';q.beginPath();q.ellipse(mod(a*ww+gx,ww)-30,mod(b*hh+gy,hh)-30,9+k*4,4+k,0,0,7);q.fill()}
-  const R=sim.R*S,[bx,by,bk]=at(sim.p),br=sim.r*bk*1.15,below=sim.st==='hang';
-  circ(cx+gx*.25+8,cy+gy*.25+18,R*1.04,'#00000026');
-  if(below){string(bx,by);ball(bx,by,br,0)}
-  q.fillStyle='#8a5a2b';q.beginPath();q.roundRect(cx-R*.15,cy+R*.8+5,R*.3,R*.62,R*.13);q.fill();
-  q.fillStyle='#c98d4e';q.beginPath();q.roundRect(cx-R*.15,cy+R*.8,R*.3,R*.6,R*.13);q.fill();
-  circ(cx,cy+5,R*1.05,'#8a5a2b');circ(cx,cy,R*1.05,'#e0a766');circ(cx,cy,R*.98,'#e5484d');
+  for(const[a,b,k]of tufts){q.fillStyle=k?'#6cba5c':'#8ed67e';q.beginPath();q.ellipse(cx+(mod(a*ww+gx,ww)-ww/2)*far,cy+(mod(b*hh+gy,hh)-hh*.45)*far,(9+k*4)*far,(4+k)*far,0,0,7);q.fill()}
+  q.save();q.translate(cx,cy);q.scale(z,z);q.translate(-cx,-cy);
+  const R=sim.R*S,below=sim.p[2]<-.02;
+  // the picture is always a little late, so show the ball where it will be in a moment
+  const lead=sim.st==='play'&&!sim.rest?.025:0,P=sim.p.map((v,i)=>v+sim.v[i]*lead);if(!below)P[2]=Math.max(0,P[2]);
+  const[bx,by,bk]=at(P),br=sim.r*bk*1.15;
+  circ(cx-sim.up[0]*80+8,cy+sim.up[1]*80+20+lift*60,R*1.04,'#00000026');
+  if(below)ball(bx,by,br,0);
+  q.fillStyle='#8a5a2b';q.beginPath();q.roundRect(cx-R*.15,cy+R*.8+5,R*.3,R*.72,R*.13);q.fill();
+  q.fillStyle='#c98d4e';q.beginPath();q.roundRect(cx-R*.15,cy+R*.8,R*.3,R*.7,R*.13);q.fill();
+  const ex=-sim.up[0]*30,ey=sim.up[1]*30;
+  circ(cx-ex,cy-ey+4,R*1.05,'#8a5a2b');circ(cx,cy,R*1.05,'#e0a766');circ(cx,cy,R*.98,'#e5484d');
+  q.strokeStyle='#fff5';q.lineWidth=3;q.beginPath();q.arc(cx,cy,R*.3,0,7);q.stroke();
   q.save();q.beginPath();q.arc(cx,cy,R*.98,0,7);q.clip();
-  for(const w of waves){const a=1-w.t/.45;if(a<=0)continue;const x=cx+w.x*S,y=cy-w.y*S;circ(x,y,R*(.2+.3*w.k)*a,`rgba(120,0,20,${.3*a})`);
-    q.strokeStyle=`rgba(255,255,255,${.55*a})`;q.lineWidth=5*a+1;q.beginPath();q.arc(x,y,R*(.12+w.t*3),0,7);q.stroke()}
-  if(!below){const h=Math.max(0,sim.p[2]);circ(cx+sim.p[0]*S,cy-sim.p[1]*S,sim.r*S*(1.15-h*.5),`rgba(70,0,10,${Math.max(.12,.5-h*.6)})`)}
+  for(const w of waves){const a=1-w.t/.45;if(a<=0)continue;const x=cx+w.x*S,y=cy-w.y*S;circ(x,y,R*(.25+.35*w.k)*a,`rgba(120,0,20,${.3*a})`);
+    q.strokeStyle=`rgba(255,255,255,${.55*a})`;q.lineWidth=5*a+1;q.beginPath();q.arc(x,y,R*(.15+w.t*3.2),0,7);q.stroke()}
+  if(!below){const h=Math.max(0,P[2]);circ(cx+P[0]*S,cy-P[1]*S,sim.r*S*(1.15-h*.5),`rgba(70,0,10,${Math.max(.12,.5-h*.6)})`)}
   q.restore();
   if(!below){
-    string(bx,by);
-    if(sim.st==='play'&&!sim.rest){q.strokeStyle='#fffc';q.lineWidth=3;q.beginPath();q.arc(cx+sim.p[0]*S,cy-sim.p[1]*S,sim.r*S*(1.2+Math.max(0,sim.p[2])*7),0,7);q.stroke()}
-    circ(cx,cy,5,'#7a1c20');ball(bx,by,br,squash);
+    // ring: where the ball will come down. Be under it and bump when the ring closes
+    if(sim.st==='play'&&!sim.rest){const l=sim.land,x=cx+l.x*S,y=cy-l.y*S;q.strokeStyle='#fff';q.lineWidth=3.5;q.beginPath();q.arc(x,y,sim.r*S*(1.2+l.t*2.6),0,7);q.stroke();circ(x,y,3.5,'#fff')}
+    ball(bx,by,br,squash);
   }
+  q.restore();
 }
 let prev=performance.now(),acc=0;
 function frame(now){
   const dt=Math.min(.05,(now-prev)/1000);prev=now;acc+=dt;squash*=Math.exp(-dt*12);for(const w of waves)w.t+=dt;
-  if(mouse){const m=mouse,x=m.x*.5,y=m.y*.5,l=Math.hypot(x,y,1);m.t=(m.t??9)+dt;mo.up=[-x/l,-y/l,1/l];mo.a=[0,0,m.t<.24?Math.sin(m.t/.24*6.283)*14:0];feel()}
+  if(mouse){const m=mouse,x=m.x*.5,y=m.y*.5,l=Math.hypot(x,y,1);m.t=(m.t??9)+dt;mo.up=[-x/l,-y/l,1/l];mo.a=[0,0,m.t<.24?Math.sin(m.t/.24*6.283)*14:0];mo.v=[0,0,m.t<.12?.5:0];feel()}
   while(acc>=1/480){sim.step(1/480);acc-=1/480}
   if(mode==='ready'&&sim.st!=='ready')mode='play';
   const long=mode==='play'&&sim.rest&&sim.restT>1.5;
-  if(mode==='start')say('Tap to start','Your phone is the racket, the ball is on a rubber string. Allow motion and hold the phone flat, screen up.');
-  else if(mode==='ready'){if(!mouse&&events&&!mo.flat)say('Hold it flatter','Screen up, like a tray.');else if(!mouse||sim.t>3)say('Bump it up','Keep the ball bouncing. Small moves are enough, hold on tight!')}
+  if(mode==='start')say('Tap to start','Your phone is the racket, the ball jumps on the screen. Allow motion and hold the phone flat, screen up.');
+  else if(mode==='ready'){if(!mouse&&events&&!mo.flat)say('Hold it flatter','Screen up, like a tray.');else if(!mouse||sim.t>3)say('Bump it up','Keep the ball in the air: move the phone under it, tilt to aim. Hold on tight!')}
   else if(mode==='play')say(long?'Bump it again':'');
   else if(now-lostAt>500)say(newBest?'New best!':'Missed it','Tap to try again');
   if(!$('#tune').hidden)$('#info').textContent=mouse?'Mouse mode':`Sensor ${Math.round(mo.hz)} times a second, tilt ${mo.up?Math.round(Math.acos(Math.min(1,mo.up[2]))*57.3):0}°`;
   $('#msg').hidden=!$('#tune').hidden;
-  draw();requestAnimationFrame(frame);
+  draw(dt);requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
 </script>
