@@ -16,3 +16,11 @@ for (const g of games) {
     for (const f of ['icon-180.png', 'og.png']) assert.ok(existsSync(new URL(`${g}/${f}`, pub)), f);
   });
 }
+
+test('games page: stamp is fresh (npm run stamp)', () => assert.equal(current(''), build('')));
+test('games page: shows every game and can be installed', () => {
+  const html = readFileSync(new URL('index.html', pub), 'utf8');
+  for (const g of games) assert.ok(html.includes(`<a href="${g}/"><picture>`) && html.includes(`srcset="${g}/icon-512.png"`), g);
+  const m = JSON.parse(readFileSync(new URL('manifest.webmanifest', pub), 'utf8'));
+  for (const f of [...m.icons.map((i) => i.src), 'icon-180.png', 'og.png']) assert.ok(existsSync(new URL(f, pub)), f);
+});

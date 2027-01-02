@@ -1,5 +1,5 @@
 // Written by `npm run stamp`. Everything is cached on the first visit, so the game opens with no network.
-const PREFIX = 'no-you-cant-', VERSION = PREFIX + '0e5c10a367c7';
+const PREFIX = 'no-you-cant-', VERSION = PREFIX + '6bc33a815e5b';
 const FILES = ["./","../shell.js","app.js","gabarito.woff2","games.js","games2.js","games3.js","i18n.js","icon-180.png","icon-192.png","icon-512.png","kit.js","manifest.webmanifest","rubik-cyr.woff2"];
 
 self.addEventListener('install', (e) => e.waitUntil((async () => {
