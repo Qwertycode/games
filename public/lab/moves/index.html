@@ -71,10 +71,11 @@ const MOVES={
   beat:{pic:'🥁',word:'BEAT IT',hint:'Two quick knocks, like on a drum',bg:'#b5179e',see:(s,m)=>{if(s.A<7)m.low=true;else if(s.A>12&&m.low!==false&&!(s.t-m.hit<.1)){m.n=(m.n||0)+1;m.hit=s.t;m.low=false}return m.n>=2}},
   scratch:{pic:'🐶',word:'SCRATCH IT',hint:'Rub the screen with a finger',bg:'#a4703a'},
   freeze:{pic:'🧊',word:'FREEZE',hint:'Do not move at all',bg:'#4aa8d8'},
-  stir:{pic:'🥄',word:'STIR IT',hint:'Quick circles, like a spoon in a cup',bg:'#8a5a44',see:(s,m)=>{
-    // in a circle the push keeps turning the same way, in a shake it jumps back and forth
-    if(s.A<2)return false;const a=s.a.map(v=>v/s.A),l=m.dir;m.dir=a;if(!l)return false;const c=[l[1]*a[2]-l[2]*a[1],l[2]*a[0]-l[0]*a[2],l[0]*a[1]-l[1]*a[0]],d=l[0]*a[0]+l[1]*a[1]+l[2]*a[2];
-    if(d>-.3)m.sum=(m.sum||[0,0,0]).map((v,i)=>v+c[i]);return Math.hypot(...(m.sum||[0,0,0]))>5.5}},
+  stir:{pic:'🥄',word:'STIR IT',hint:'Circles, like a spoon in a big cup',bg:'#8a5a44',see:(s,m)=>{
+    // real stirring is crooked: a smoothed push that keeps turning one way, and the hand busy for a third of a second
+    const k=1-Math.exp(-s.dt/.04),v=m.v=(m.v||s.a).map((q,i)=>q+(s.a[i]-q)*k),n=Math.hypot(...v);if(n<1.1){m.dir=null;return false}
+    m.busy=(m.busy||0)+s.dt;const a=v.map(q=>q/n),l=m.dir;m.dir=a;if(l)m.sum=(m.sum||[0,0,0]).map((q,i)=>q+l[(i+1)%3]*a[(i+2)%3]-l[(i+2)%3]*a[(i+1)%3]);
+    return m.busy>.33&&Math.hypot(...(m.sum||[0,0,0]))>2.6}},
   pinch:{pic:'🦀',word:'PINCH IT',hint:'Bring two fingers together on the screen',bg:'#e4572e'},
   cover:{pic:'✋',word:'COVER IT',hint:'Put your whole palm on the screen',bg:'#1b1b2f'},
 };
@@ -133,9 +134,13 @@ function fingers(e){
   if(e.type==='touchstart'&&t.length===2)fin.gap=Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY);
   if(e.type==='touchmove'&&t.length===1&&fin.x!=null){fin.path+=Math.hypot(t[0].clientX-fin.x,t[0].clientY-fin.y);fin.x=t[0].clientX;fin.y=t[0].clientY;if(fin.path>260){fin.path=0;did('scratch')}}
   if(e.type==='touchmove'&&t.length===2&&fin.gap-Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY)>45){fin.gap=0;did('pinch')}
-  if(e.type==='touchcancel'||t.length>=3||t.some(x=>Math.max(x.radiusX||0,x.radiusY||0)>45))did('cover');
+  // a palm: more than one finger, a wide spot, a touch that the phone throws away, or simply a hand that stays on the glass
+  const wide=Math.max(0,...t.map(x=>Math.max(x.radiusX||0,x.radiusY||0)));
+  if(e.type==='touchcancel'||t.length>=2||wide>26)did('cover');
+  if(!t.length)clearTimeout(fin.stay);else if(e.type==='touchstart'){clearTimeout(fin.stay);fin.stay=setTimeout(()=>{if(fin.path<60)did('cover')},130)}
+  if(mode==='try'&&e.type!=='touchend')$('#l-cover').children[1].lastChild.textContent=`Whole palm. Now: ${t.length} touch, ${Math.round(wide)} px`;
 }
-for(const t of['touchstart','touchmove','touchcancel'])document.addEventListener(t,e=>{if(t==='touchmove'||mode==='play')e.cancelable&&e.preventDefault();fingers(e)},{passive:false});
+for(const t of['touchstart','touchmove','touchend','touchcancel'])document.addEventListener(t,e=>{if(t==='touchmove'||mode==='play')e.cancelable&&e.preventDefault();fingers(e)},{passive:false});
 document.addEventListener('gesturestart',e=>e.preventDefault());
 
 // ---- practice: every recognised move lights up
