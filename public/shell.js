@@ -28,8 +28,8 @@ const uk=()=>document.documentElement.lang==='uk';
 const bt=document.getElementById('install');
 if(bt&&hub&&id){
   bt.textContent=uk()?'Усі ігри':'All games';if(bt.dataset.t)bt.dataset.t='All games';bt.hidden=false;
-  // going back keeps the history short, so the Android back button still closes the app
-  bt.onclick=()=>{const up=new URL('../',location.href).href;if(document.referrer===up&&history.length>1)history.back();else location.replace(up)}}
+  // on Android go back, so the history stays short and its back button still closes the app; on iOS there is no history, see launcher.js
+  bt.onclick=()=>{const up=new URL('../',location.href).href;if(navigator.standalone===undefined&&document.referrer===up&&history.length>1)history.back();else location.replace(up)}}
 if(bt&&!app&&!onItch){
   const ipad=/iPad/.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1);
   if(iphone||(ipad&&!id)){ // an iPhone gives full screen only to home screen apps; an iPad needs the icon only for the launcher

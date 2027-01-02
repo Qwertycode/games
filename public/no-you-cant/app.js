@@ -23,7 +23,7 @@
     SEND: ['# in a row. Your turn. You can’t.', 'I did # in a row. You? Please.', '# in a row. Same games, three tries. Good luck, you’ll need it.'],
     REPLYWIN: ['You had @. I did #. Your move.', 'Remember your @? Cute. I have #.'], REPLYLOSE: ['Okay, you had @ and I got #. Enjoy it while it lasts.', '# against your @. I demand a rematch. Later.'], REPLYTIE: ['We both have #. This is awkward. Your move.'],
     DARE: ['same games. three tries. you can’t.', 'the same games are waiting. three tries. no pressure.', 'you get three tries. you’ll need more.'], PASSED: ['you just passed your friend. be gentle. or don’t.', 'your friend is behind you now. wave.'],
-    DUELWON: ['ugh. you win this one.', 'fine. your friend can’t.'], DUELLOST: ['your friend wins.', 'three tries. still no.'], DUELTIE: ['a draw. boring.'], GAVEUP: ['accepted. gladly.', 'finally, some honesty.', 'I know. I told you.'], REPLYQUIT: ['I give up. You did @ and I can’t beat it.', 'You had @. I can’t. There, I said it.']
+    RETRY: ['no you can’t.', 'told you.', 'as expected.', 'so close. no.', 'I knew it.'], DUELWON: ['ugh. you win this one.', 'fine. your friend can’t.'], DUELLOST: ['your friend wins.', 'three tries. still no.'], DUELTIE: ['a draw. boring.'], GAVEUP: ['accepted. gladly.', 'finally, some honesty.', 'I know. I told you.'], REPLYQUIT: ['I give up. You did @ and I can’t beat it.', 'You had @. I can’t. There, I said it.']
   }, uk: {
     FIRST: ['нема нічого легшого, ніж...', 'та що там складного:', 'навіть мій собака вміє', 'моя бабуся легко може', 'знаєш, що легко?', 'спокійно, треба лише', 'кожна дитина вміє', 'мій тостер, і той може', 'ще ніхто не завалив таке:', 'тут неможливо помилитися:'],
     ASK: ['але чи зможеш ТИ?', 'а ТИ зможеш?', 'ну а ти?', 'спроба лише одна.', 'отже, ти точно не зможеш.', 'ставлю на «ні».', 'ану, розчаруй мене.', 'це буде недовго.'],
@@ -37,7 +37,7 @@
     SEND: ['# поспіль. Твоя черга. Не зможеш.', 'У мене # поспіль. А в тебе? Ага, звісно.', '# поспіль. Ті самі ігри, три спроби. Удачі, знадобиться.'],
     REPLYWIN: ['У тебе було @. У мене #. Твій хід.', 'Пам’ятаєш свої @? Мило. У мене #.'], REPLYLOSE: ['Гаразд, у тебе @, а в мене #. Радій, поки можеш.', '# проти твоїх @. Вимагаю реваншу. Потім.'], REPLYTIE: ['У нас обох по #. Незручно вийшло. Твій хід.'],
     DARE: ['ті самі ігри. три спроби. не зможеш.', 'ті самі ігри вже чекають. три спроби. без тиску.', 'є три спроби. треба буде більше.'], PASSED: ['друг уже позаду. скажи йому лагідно. або ні.', 'друг тепер позаду. помахай йому.'],
-    DUELWON: ['тьху. ця дуель твоя.', 'ну добре. це друг не зміг.'], DUELLOST: ['друг переміг.', 'три спроби. і все одно ні.'], DUELTIE: ['нічия. нудно.'], GAVEUP: ['приймаю. із задоволенням.', 'нарешті чесно.', 'я знаю. я ж казав.'], REPLYQUIT: ['Здаюся. У тебе @, і мені цього не подолати.', 'У тебе @. Я не зможу. От, тепер це сказано.']
+    RETRY: ['ні, не зможеш.', 'а я казав.', 'як і очікувалось.', 'майже. але ні.', 'так і знав.'], DUELWON: ['тьху. ця дуель твоя.', 'ну добре. це друг не зміг.'], DUELLOST: ['друг переміг.', 'три спроби. і все одно ні.'], DUELTIE: ['нічия. нудно.'], GAVEUP: ['приймаю. із задоволенням.', 'нарешті чесно.', 'я знаю. я ж казав.'], REPLYQUIT: ['Здаюся. У тебе @, і мені цього не подолати.', 'У тебе @. Я не зможу. От, тепер це сказано.']
   } }, say = k => LINES[getLang()][k];
   const RANKS = [[0, 'Told You So'], [1, 'Beginner’s Luck'], [2, 'Not Terrible'], [3, 'Mildly Annoying'], [4, 'Suspicious'], [5, 'Actually Good'], [6, 'Show-off'], [7, 'A Problem'], [8, 'Menace'], [9, 'So Close It Hurts'], [10, 'Yes You Can'], [12, 'Overachiever'], [15, 'Unreasonable'], [18, 'Do You Sleep?'], [21, 'Not Human'], [25, 'Living Legend'], [30, 'Final Boss'], [40, 'Error 404: Limit'], [50, 'Okay, You Win']];
   const rank = n => RANKS.filter(q => q[0] <= n).pop()[1];
@@ -65,18 +65,18 @@
   addEventListener('pointerdown', e => { audio(); if (!e.target.closest('button') && skip) skip(); }, true);
 
   // ---- run. Everything random in it comes from its seed, so a friend can get the very same one
-  const { rng, mix, pack, unpack } = DUEL, TRIES = 3, newRun = seed => ({ seed: seed ?? Math.random() * 0xFFFFFFFF >>> 0, ids: [] });
-  let run = newRun(), duel = null; // duel: {n, seed, ids, p} from the link, plus tries used and the best of them
+  const { rng, mix, pack, unpack } = DUEL, TRIES = 3, newRun = () => ({ seed: Math.random() * 0xFFFFFFFF >>> 0, ids: [] });
+  let run = newRun(), duel = null; // duel: {n, seed, ids, p} from the link, plus tries used and the games won so far
   let left = [], streak = 0, last = '', cur = null, token = 0;
   const home = () => {
     token++; game = null; iris = 0; show('home'); const loose = Math.min(save.best, 9), uk = getLang() === 'uk'; /* the word that hangs by a thread: 't or не */ $('tee').style.setProperty('--a', -(loose ? uk ? 3 + loose * 2.2 : 5 + loose * 6 : 0) + 'deg'); $('tee').style.setProperty('--x', (uk ? loose * .14 : 0) + 'em'); $('tee').style.visibility = $('no').style.visibility = save.best >= GOAL ? 'hidden' : '';
     $('best').textContent = save.best ? `${tr(`best run: ${save.best} in a row.`)} ${tr(rank(save.best))}` : '';
   };
   const fresh = id => { const k = save.seen.lastIndexOf(id); return k < 0 ? 1.5 : save.seen.length - k <= 18 ? .12 : 1; }; // games you have just played stay away for a while
-  const start = () => { left = [...IDS]; streak = 0; run = newRun(duel ? (duel.tries ? mix(duel.seed, duel.tries) : duel.seed) : undefined); // later tries: same games, new variants
+  const start = () => { streak = duel ? duel.got.length : 0; left = IDS.filter(i => !duel || !duel.got.includes(i)); run = duel ? { seed: duel.seed, ids: [...duel.got] } : newRun();
     save.runs++; store(); spin(); };
   const spin = async () => {
-    const my = ++token, first = streak === 0, one = left.length === 1; const prog = Math.min(1, streak / (GOAL - 1)), set = duel && duel.ids[streak]; cur = set && left.includes(set) ? set : duel ? rig(left, prog, rng(mix(duel.seed, 900 + streak))) : rig(left, prog, Math.random, fresh); last = cur; run.ids[streak] = cur;
+    const my = ++token, first = streak === 0, one = left.length === 1; const prog = Math.min(1, streak / (GOAL - 1)); cur = duel ? duelNext() : rig(left, prog, Math.random, fresh); last = cur; run.ids[streak] = cur;
     show('reel'); const W = $('win'), st = $('strip'); W.className = ''; st.textContent = ''; $('reelT').textContent = ''; $('ask').textContent = ''; $('try').classList.add('hid'); $('leave').hidden = true; if (duel) $('leave').textContent = tr(streak > duel.n ? 'that’s enough' : 'give up');
     const n = one ? 1 : first ? 26 : 17, names = []; let prev = null;
     for (let i = 0; i < n + 2; i++) { let o = left.filter(x => x !== prev && !(i === n - 1 && x === cur) ); let g = i === n ? cur : pick(o.length ? o : left); names.push(g); prev = g; }
@@ -101,7 +101,7 @@
   const size = () => { const r = Math.min(2, devicePixelRatio || 1), w = innerWidth, h = innerHeight; cv.width = w * r; cv.height = h * r; sc = Math.min(w / 480, h / 800); ox = (w - 480 * sc) / 2; oy = (h - 800 * sc) / 2; V = { L: -ox / sc, T: -oy / sc, R: 480 + ox / sc, B: 800 + oy / sc }; c.setTransform(r * sc, 0, 0, r * sc, r * ox, r * oy); };
   addEventListener('resize', size); size();
   const play = (id, d) => {
-    token++; game = GAMES[id].make(d, run.ids[streak] === id ? rng(mix(run.seed, IDS.indexOf(id))) : Math.random, fx); game.id = id; game.d = d; game.endT = 0; iris = 0; mode = 'open'; bits = []; acc = 0; shake = 0; show(null); S.whoosh();
+    token++; game = GAMES[id].make(d, run.ids[streak] === id ? rng(mix(duel && duel.fails ? mix(run.seed, duel.fails) : run.seed, IDS.indexOf(id))) : Math.random, fx); game.id = id; game.d = d; game.endT = 0; iris = 0; mode = 'open'; bits = []; acc = 0; shake = 0; show(null); S.whoosh();
     $('hint').textContent = tr(game.hint || GAMES[id].hint); $('hint').style.opacity = 1; $('hint').classList.add('mid'); hintT = 0; intro = Math.min(1.5, .75 + $('hint').textContent.length * .014); // longer lines stay a little longer
     $('dots').innerHTML = (streak >= GOAL ? `<b>${streak}</b>` : '') + dots(streak % GOAL, 'n', streak) + (duel ? `<em>${duel.n}</em>` : ''); { save.seen = [...save.seen.filter(i => i !== id), id].slice(-40); store(); }
   };
@@ -109,7 +109,7 @@
   const confetti = () => { for (let i = 0; i < 70; i++) bits.push({ x: 240 + (Math.random() - .5) * 120, y: 330, vx: (Math.random() - .5) * 900, vy: -250 - Math.random() * 750, r: Math.random() * 6, w: (Math.random() - .5) * 16, s: 7 + Math.random() * 8, f: pick(['#fff', '#ffc93c', '#e0245e', '#3554e8', '#4ade5b']) }); };
   const finish = () => {
     const o = game.over; game = null;
-    if (o.win) { streak++; left = left.filter(i => i !== cur); if (streak > save.best) { save.best = streak; store(); } streak === GOAL || streak === ALL ? ending() : won(o.msg); } else lost(o.msg);
+    if (o.win) { streak++; left = left.filter(i => i !== cur); if (duel) { duel.got.push(cur); duel.fails = 0; saveDuel(); } if (streak > save.best && !(duel && duel.tries)) { save.best = streak; store(); } streak === GOAL || streak === ALL ? ending() : won(o.msg); } else lost(o.msg);
   };
   const won = async msg => {
     const my = ++token, p = $('say').querySelector('p'), m = $('say').querySelector('small'); show('say'); p.textContent = m.textContent = '';
@@ -123,41 +123,41 @@
   };
   const nudge = (my, ms) => { $('nudgeT').textContent = pick(say('NUDGE')[streak < 3 ? 0 : streak < 7 ? 1 : 2]); setTimeout(() => { if (my === token && $('nudge').className === 'on') { $('nudge').className = 'on open'; S.pop(); } }, ms); };
 
-  // ---- duel: a friend's run from a link, three tries to beat it, then an answer
-  const duelKey = d => pack(d, IDS), saveDuel = () => { save.duels = [...(save.duels || []).filter(q => q.key !== duel.key), { key: duel.key, tries: duel.tries, best: duel.best, quit: duel.quit }].slice(-20); store(); };
-  const readDuel = () => { const d = unpack(location.hash, IDS); if (!d) return null; const key = duelKey(d), old = (save.duels || []).find(q => q.key === key); return { ...d, key, tries: old ? old.tries : 0, best: old ? old.best : null, quit: old ? old.quit : false }; };
-  const duelOver = () => duel.quit || duel.tries >= TRIES || duel.best && duel.best.n > duel.n;
+  // ---- duel: a friend's run from a link. Three tries for the whole run: a lost game is played again, the wins stay. Then an answer
+  const duelKey = d => pack(d, IDS), saveDuel = () => { const { key, tries, fails, got, quit, done } = duel; save.duels = [...(save.duels || []).filter(q => q.key !== key), { key, tries, fails, got, quit, done }].slice(-20); store(); };
+  const readDuel = () => { const d = unpack(location.hash, IDS); if (!d) return null; const key = duelKey(d), old = (save.duels || []).find(q => q.key === key && q.got); return { tries: 0, fails: 0, quit: false, done: false, ...old, ...d, key, got: old ? [...old.got] : [] }; }; // fails: tries lost on the current game, each one brings a new variant of it
+  const duelNext = () => { const at = duel.got.length, o = IDS.filter(i => !duel.got.includes(i)), set = duel.ids[at]; return o.includes(set) ? set : rig(o, Math.min(1, at / (GOAL - 1)), rng(mix(duel.seed, 900 + at))); };
+  const duelOver = () => duel.quit || duel.done || duel.tries >= TRIES || duel.got.length >= ALL;
   const triesLeft = () => tr(['three tries left', 'two tries left', 'one try left'][duel.tries]);
   const leave = () => { duel = null; try { history.replaceState(null, '', location.pathname + location.search); } catch { } home(); };
   const event = name => { try { window.goatcounter?.count?.({ path: `no-you-cant-${name}`, title: `No You Can’t: ${name}`, event: true }); } catch { } };
   const openDuel = async () => {
-    const my = ++token; game = null; iris = 0; if (duelOver()) return duelEnd('', true); const { n, p } = duel, ahead = duel.gave || p !== undefined && n < p; show('duel');
-    $('duelRow').innerHTML = n < GOAL ? dots(n, 'x') : `<b>${n}</b>`; $('duelT').textContent = p === undefined ? n ? pick(say('DARE')) : tr('win once and you’re better. and still, you can’t.') : duel.gave ? `${tr(`you had ${p}.`)} ${tr('and they said “I can’t”. take a screenshot.')}` : `${tr(`you had ${p}.`)} ${tr(ahead ? 'you’re still better. don’t let it go to your head.' : n === p ? 'a draw. three tries to break it.' : 'so you’re losing. three tries to fix that.')}`; if (duel.tries) $('duelT').textContent = triesLeft();
-    $('duelGo').textContent = tr(ahead ? 'my own game' : 'let’s try'); $('duelNo').hidden = ahead; $('duelGo').focus({ preventScroll: true });
+    const my = ++token; game = null; iris = 0; streak = duel.got.length; if (duelOver()) return duelEnd(''); const back = duel.tries || streak, up = streak > duel.n; const { n, p } = duel, ahead = duel.gave || p !== undefined && n < p; show('duel');
+    $('duelRow').innerHTML = n < GOAL ? dots(n, 'x') : `<b>${n}</b>`; $('duelT').textContent = p === undefined ? n ? pick(say('DARE')) : tr('win once and you’re better. and still, you can’t.') : duel.gave ? `${tr(`you had ${p}.`)} ${tr('and they said “I can’t”. take a screenshot.')}` : `${tr(`you had ${p}.`)} ${tr(ahead ? 'you’re still better. don’t let it go to your head.' : n === p ? 'a draw. three tries to break it.' : 'so you’re losing. three tries to fix that.')}`; if (back) $('duelT').textContent = `${tr(`you have ${streak}.`)} ${triesLeft()}.`;
+    $('duelGo').textContent = tr(ahead ? 'my own game' : back ? 'keep going' : 'let’s try'); $('duelNo').textContent = tr(up ? 'that’s enough' : 'give up'); $('duelNo').hidden = ahead; $('duelGo').focus({ preventScroll: true });
     await type($('duel').querySelector('h2'), tr(p === undefined ? n ? `your friend did ${n} in a row.` : 'your friend didn’t win once.' : duel.gave ? 'your friend gave up.' : `your friend answered: ${n}.`), 40); if (my !== token) return;
   };
-  const keepBest = () => { if (run.ids.length && (!duel.best || streak > duel.best.n)) duel.best = { n: streak, seed: run.seed, ids: [...run.ids] }; };
-  const duelLost = msg => { duel.tries++; keepBest(); saveDuel(); duelEnd(msg); };
+  const duelLost = msg => { duel.tries++; duel.fails++; saveDuel(); duelEnd(msg); };
   // giving up is an admission, so it asks twice. Ahead of the friend it only ends the run
-  const sure = () => { const up = $('reel').classList.contains('on') && streak > duel.n, q = $('sure'); q.querySelector('h2').textContent = tr(up ? 'stop here?' : 'so you admit it?'); q.querySelector('p').textContent = tr(up ? 'you’re ahead. the run ends now and that’s your answer.' : 'say it: “I can’t beat my friend.”'); $('sureNo').textContent = tr(up ? 'keep going' : 'no. one more'); $('sureYes').textContent = tr(up ? 'yes, stop' : 'I can’t. I give up'); q.classList.add('on'); S.pop(); $('sureNo').focus({ preventScroll: true }); };
+  const sure = () => { const up = streak > duel.n, q = $('sure'); q.querySelector('h2').textContent = tr(up ? 'stop here?' : 'so you admit it?'); q.querySelector('p').textContent = tr(up ? 'you’re ahead. the run ends now and that’s your answer.' : 'say it: “I can’t beat my friend.”'); $('sureNo').textContent = tr(up ? 'keep going' : 'no. one more'); $('sureYes').textContent = tr(up ? 'yes, stop' : 'I can’t. I give up'); q.classList.add('on'); S.pop(); $('sureNo').focus({ preventScroll: true }); };
   const unsure = () => $('sure').classList.remove('on');
-  const giveUp = () => { const mid = $('reel').classList.contains('on'), up = mid && streak > duel.n; unsure(); if (up) return duelLost(''); if (!mid) run.ids = duel.best ? run.ids : []; keepBest(); duel.best ||= { n: 0, seed: duel.seed, ids: [duel.ids[0]] }; duel.quit = true; saveDuel(); event('giveup'); duelEnd('you gave up.'); };
-  const duelEnd = async (msg, again) => {
-    const my = ++token, h = $('lose').querySelector('h2'), over = duelOver(), b = duel.best.n, v = again ? b : streak, win = b > duel.n, tie = b === duel.n; show('lose'); $('why').textContent = tr(msg); $('row').innerHTML = (over ? b : v) < GOAL ? dots(over ? b : v, 'x') : `<b>${over ? b : v}</b>`;
-    $('rankL').textContent = tr(over && duel.tries > 1 ? 'your best try against your friend' : 'you against your friend'); $('rank').textContent = `${over ? b : v} : ${duel.n}`; $('again').textContent = tr(over ? 'my own game' : 'again'); $('toHome').textContent = tr(over ? 'send the answer' : 'give up'); $('toHome').className = over ? 'second' : 'quiet low'; if (!over) $('why').textContent += ' ' + triesLeft() + '.';
-    if (win) S.yes(); else S.lose(); $('again').focus({ preventScroll: true }); await type(h, over ? pick(say(duel.quit ? 'GAVEUP' : win ? 'DUELWON' : tie ? 'DUELTIE' : 'DUELLOST')) : pick(say('LOST')), 40); if (my !== token) return;
+  const giveUp = () => { const up = streak > duel.n; unsure(); duel[up ? 'done' : 'quit'] = true; saveDuel(); if (!up) event('giveup'); duelEnd(up ? '' : 'you gave up.'); };
+  const duelEnd = async msg => {
+    const my = ++token, h = $('lose').querySelector('h2'), over = duelOver(), n = streak, win = n > duel.n, tie = n === duel.n; show('lose'); $('why').textContent = tr(msg) + (over ? '' : ` ${triesLeft()}.`); $('row').innerHTML = n < GOAL ? dots(n, duel.done ? '' : 'x') : `<b>${n}</b>`;
+    $('rankL').textContent = tr('you against your friend'); $('rank').textContent = `${n} : ${duel.n}`; $('again').textContent = tr(over ? 'my own game' : 'again'); $('toHome').textContent = tr(over ? 'send the answer' : win ? 'that’s enough' : 'give up'); $('toHome').className = over ? 'second' : 'quiet low';
+    if (over && win) S.yes(); else S.lose(); $('again').focus({ preventScroll: true }); await type(h, pick(say(!over ? 'RETRY' : duel.quit ? 'GAVEUP' : win ? 'DUELWON' : tie ? 'DUELTIE' : 'DUELLOST')), 40);
   };
   // the message: a line of bragging, the run as dots, the link
   const send = () => {
-    const r = duel ? { ...duel.best, p: duel.n, gave: duel.quit || undefined } : { n: streak, seed: run.seed, ids: run.ids.slice(0, streak + 1) }, line = pick(say(!duel ? r.n ? 'SEND' : 'SEND0' : r.gave ? 'REPLYQUIT' : r.n > r.p ? 'REPLYWIN' : r.n < r.p ? 'REPLYLOSE' : 'REPLYTIE')).replace('#', r.n).replace('@', r.p);
-    const text = `${line}\n${r.n <= GOAL ? '🟢'.repeat(r.n) + (r.ids.length > r.n ? '🔴' : '') + '\n' : ''}${window.SHARE_BASE || document.querySelector('link[rel=canonical]').href}#${pack(r, IDS)}`; event(duel ? 'answer' : 'share');
+    const r = duel ? { n: duel.got.length, seed: mix(duel.seed, TRIES), ids: [...duel.got, ...(duel.got.length < ALL ? [duelNext()] : [])], p: duel.n, gave: duel.quit || undefined } : { n: streak, seed: run.seed, ids: run.ids.slice(0, streak + 1) }, line = pick(say(!duel ? r.n ? 'SEND' : 'SEND0' : r.gave ? 'REPLYQUIT' : r.n > r.p ? 'REPLYWIN' : r.n < r.p ? 'REPLYLOSE' : 'REPLYTIE')).replace('#', r.n).replace('@', r.p);
+    const text = `${line}\n${r.n <= GOAL ? '🟢'.repeat(r.n) + (r.ids.length > r.n && !(duel && duel.done) ? '🔴' : '') + '\n' : ''}${window.SHARE_BASE || document.querySelector('link[rel=canonical]').href}#${pack(r, IDS)}`; event(duel ? 'answer' : 'share');
     if (navigator.share && (!navigator.canShare || navigator.canShare({ text }))) navigator.share({ text }).catch(e => { if (e.name !== 'AbortError') copy(text); }); else copy(text);
   };
   const copy = async text => {
     let ok = false; try { await navigator.clipboard.writeText(text); ok = true; } catch { const t = document.createElement('textarea'); t.value = text; t.style.cssText = 'position:fixed;top:0;opacity:0;user-select:text;-webkit-user-select:text'; document.body.append(t); t.select(); try { ok = document.execCommand('copy'); } catch { } t.remove(); }
     const t = $('toast'); t.textContent = ok ? tr('copied. now send it to a friend.') : text; t.className = ok ? 'on' : 'on raw'; clearTimeout(copy.t); copy.t = setTimeout(() => { t.className = ''; }, ok ? 2600 : 15000);
   };
-  const ending = () => { token++; const e = $('end'), all = streak >= ALL; $('endT').textContent = tr(all ? `All ${ALL}. In a row. One try each. I have nothing else to say to you.` : `Ten in a row, one try each. Fine. There are ${ALL - GOAL} more, by the way. You can’t.`); $('endB').textContent = tr(all ? 'do it again, then' : 'keep going'); show(null); $('hud').classList.remove('on'); void e.offsetWidth; show('end'); S.yes(); if (!duel) nudge(token, 4300); };
+  const ending = () => { token++; const e = $('end'), all = streak >= ALL; $('endT').textContent = tr(duel && duel.tries ? all ? `All ${ALL}. Not on the first try, but all ${ALL}. I have nothing else to say to you.` : `Ten. Not on the first try, but fine. There are ${ALL - GOAL} more, by the way. You can’t.` : all ? `All ${ALL}. In a row. One try each. I have nothing else to say to you.` : `Ten in a row, one try each. Fine. There are ${ALL - GOAL} more, by the way. You can’t.`); $('endB').textContent = tr(all ? 'do it again, then' : 'keep going'); show(null); $('hud').classList.remove('on'); void e.offsetWidth; show('end'); S.yes(); if (!duel) nudge(token, 4300); };
 
   let pt = performance.now();
   const frame = now => {
@@ -190,7 +190,7 @@
 
   // ---- buttons
   const on = (id, f) => $(id).addEventListener('click', () => { audio(); f(); });
-  on('play', start); on('again', () => duel && duelOver() ? leave() : start()); on('endB', () => duel && streak >= ALL ? duelLost('') : streak >= ALL || !streak ? start() : spin()); on('endH', () => duel ? duelLost('') : home()); on('toHome', () => !duel ? home() : duelOver() ? send() : sure()); on('leave', sure); on('sureNo', unsure); on('sureYes', giveUp); on('nudge', send);
+  on('play', start); on('again', () => !duel ? start() : duelOver() ? leave() : play(cur, lev())); on('endB', () => duel && streak >= ALL ? duelEnd('') : streak >= ALL || !streak ? start() : spin()); on('endH', () => !duel ? home() : duelOver() ? duelEnd('') : sure()); on('toHome', () => !duel ? home() : duelOver() ? send() : sure()); on('leave', sure); on('sureNo', unsure); on('sureYes', giveUp); on('nudge', send);
   on('duelGo', () => { if (duel.gave || duel.p !== undefined && duel.n < duel.p) return leave(); event('duel'); start(); }); on('duelNo', sure); const enter = () => { duel = readDuel(); duel ? openDuel() : home(); }; addEventListener('hashchange', () => { if (save.lang && unpack(location.hash, IDS)) enter(); });
   const lev = () => Math.min(1, streak / (GOAL - 1)); on('try', () => play(cur, lev()));
   on('langB', () => { token++; show('lang'); });

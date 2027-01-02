@@ -1,6 +1,6 @@
 // Written by `npm run stamp`. Everything is cached on the first visit, so the page opens with no network.
-const PREFIX = 'launcher-', VERSION = PREFIX + 'd30db647aa7c';
-const FILES = ["./","icon-180.png","icon-192.png","icon-512.png","icon-maskable.png","manifest.webmanifest","shell.js","last-car-running/icon-512.png","no-you-cant/icon-512.png","pug-walks-human/icon-512.png","wobbly-penguin/icon-512.png","wobbly-penguin/baloo-2-latin-700-normal.woff2","wobbly-penguin/baloo-2-latin-800-normal.woff2"];
+const PREFIX = 'launcher-', VERSION = PREFIX + 'da102952d86a';
+const FILES = ["./","icon-180.png","icon-192.png","icon-512.png","icon-maskable.png","launcher.js","manifest.webmanifest","shell.js","last-car-running/icon-512.png","no-you-cant/icon-512.png","pug-walks-human/icon-512.png","wobbly-penguin/icon-512.png","wobbly-penguin/baloo-2-latin-700-normal.woff2","wobbly-penguin/baloo-2-latin-800-normal.woff2"];
 
 self.addEventListener('install', (e) => e.waitUntil((async () => {
   const cache = await caches.open(VERSION);
