@@ -23,7 +23,7 @@ A push to `main` runs the tests and publishes `public/` to GitHub Pages. An inst
 
 A new game: a folder in `public/` with `index.html` (`data-game` set to the folder name, `../shell.js` at the end), `manifest.webmanifest`, icons and `og.png`, plus a card in `public/index.html`. `public/og.png` shows every game, redraw it too. The launcher icons are made by `python3 scripts/icon.py`.
 
-No You Can’t is in English and Ukrainian (`i18n.js`, keys are the English lines). Its mini games are in `games.js`, `games2.js` and `games3.js`.
+No You Can’t is in English and Ukrainian (`i18n.js`, keys are the English lines). Its mini games are in `games.js`, `games2.js` and `games3.js`. Challenge links (`duel.js`) name games by their order, so add new games only at the end.
 
 `public/shell.js` counts visits with GoatCounter, without cookies, and handles full screen, install and offline.
 
