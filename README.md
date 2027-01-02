@@ -21,7 +21,7 @@ npm run itch      # ZIP files for itch.io in workspace/, upload them there by ha
 
 A push to `main` runs the tests and publishes `public/` to GitHub Pages. An installed game downloads an update in the background and shows it on the next launch.
 
-A new game: a folder in `public/` with `index.html` (`data-game` set to the folder name, `../shell.js` at the end), `manifest.webmanifest`, icons and `og.png`, plus a card in `public/index.html`. `public/og.png` shows every game, redraw it too. The launcher icons are made by `python3 scripts/icon.py`.
+A new game: a folder in `public/` with `index.html` (`data-game` set to the folder name, `../shell.js` at the end), `manifest.webmanifest`, icons and `og.png`, plus a card in `public/index.html` and, if it keeps a record, a line in `record` in `public/launcher.js`. Installed launchers then announce the game by themselves. `public/og.png` shows every game, redraw it too. The launcher icons are made by `python3 scripts/icon.py`.
 
 No You Can’t is in English and Ukrainian (`i18n.js`, keys are the English lines). Its mini games are in `games.js`, `games2.js` and `games3.js`.
 
