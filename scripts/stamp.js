@@ -5,7 +5,8 @@ import { readFileSync, readdirSync, writeFileSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 const pub = fileURLToPath(new URL('../public/', import.meta.url));
-export const games = readdirSync(pub, { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name).sort();
+// public/lab/ holds rough trials: published, but not games yet, so no list, no cache, no launcher
+export const games = readdirSync(pub, { withFileTypes: true }).filter((d) => d.isDirectory() && d.name !== 'lab').map((d) => d.name).sort();
 
 const own = (dir) => readdirSync(pub + dir, { withFileTypes: true }).filter((d) => d.isFile() && !d.name.startsWith('.') && !['sw.js', 'og.png'].includes(d.name)).map((d) => d.name).sort();
 
