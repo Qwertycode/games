@@ -12,6 +12,9 @@ share.onclick=async()=>{
   if(navigator.share)return navigator.share(data).catch(()=>{});
   try{await navigator.clipboard.writeText(data.url);label.textContent='Link copied';setTimeout(()=>label.textContent='Share',2000)}catch{}};
 
+// the address is put together here, so simple spam bots do not find it in the page
+const mail=$('mail');mail.href='mailto:'+['yur.tepliukh','gmail.com'].join('@')+'?subject='+encodeURIComponent('qwertyCODE games');mail.hidden=false;
+
 if(app){
   document.querySelector('meta[name=viewport]').content='width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover';
   for(const t of['gesturestart','contextmenu','dragstart'])document.addEventListener(t,e=>e.preventDefault());
@@ -27,19 +30,20 @@ if(app){
     'last-car-running':()=>{const n=+load('lastcar-streak');return n&&`Best streak ${n}`}};
   for(const a of tiles)a.querySelector('div').append(document.createElement('small'));
 
-  // a game that was not here on the last visit is new until it is opened
-  let known=load('launcher-known'),leaving=false;
-  if(!Array.isArray(known))save('launcher-known',known=tiles.map(slug));
+  // NEW marks every game not played yet. The button at the top only announces a game that was not here on the last visit
+  const list=k=>{const v=load(k);return Array.isArray(v)?v:null};
+  let known=list('launcher-known'),opened=list('launcher-opened')||[],leaving=false;
+  if(!known)save('launcher-known',known=tiles.map(slug));
   const news=$('news');
   const draw=()=>{
     leaving=false;
-    for(const a of tiles){a.querySelector('small').textContent=record[slug(a)]?.()||'Not played yet';a.classList.toggle('new',!known.includes(slug(a)))}
-    const a=tiles.find(a=>a.classList.contains('new'));news.hidden=!a;
+    for(const a of tiles){const r=record[slug(a)]?.();a.querySelector('small').textContent=r||'\u00a0';a.classList.toggle('new',!r&&!opened.includes(slug(a)))}
+    const a=tiles.find(a=>!known.includes(slug(a)));news.hidden=!a;
     if(a){news.querySelector('b').textContent=a.querySelector('h2').textContent;news.onclick=()=>a.click()}};
   // on iOS the game takes the place of this page in the history, or a swipe from the edge would leave the game
   const ios=/iPhone|iPod|iPad/.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1);
   for(const a of tiles)a.addEventListener('click',e=>{
-    leaving=true;if(!known.includes(slug(a)))save('launcher-known',known=[...known,slug(a)]);
+    leaving=true;const s=slug(a);if(!known.includes(s))save('launcher-known',known=[...known,s]);if(!opened.includes(s))save('launcher-opened',opened=[...opened,s]);
     if(ios){e.preventDefault();location.replace(a.href)}});
   addEventListener('pageshow',draw);draw();
 

@@ -27,4 +27,4 @@ No You Can’t is in English and Ukrainian (`i18n.js`, keys are the English line
 
 `public/shell.js` counts visits with GoatCounter, without cookies, and handles full screen, install and offline.
 
-Includes [three.js](https://threejs.org) (MIT) and the [Baloo 2](https://github.com/EkType/Baloo2), [Gabarito](https://github.com/naipefoundry/gabarito) and [Rubik](https://github.com/googlefonts/rubik) fonts (SIL OFL 1.1).
+Includes [three.js](https://threejs.org) (MIT) and the [Baloo 2](https://github.com/EkType/Baloo2), [Gabarito](https://github.com/naipefoundry/gabarito) and [Rubik](https://github.com/googlefonts/rubik) fonts (SIL OFL 1.1). The GitHub and itch.io icons are from [Simple Icons](https://simpleicons.org) (CC0).
