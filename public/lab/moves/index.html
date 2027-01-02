@@ -12,12 +12,16 @@ body{position:fixed;inset:0;font-family:ui-rounded,"SF Pro Rounded",Nunito,syste
 main{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:calc(env(safe-area-inset-top) + 16px) 20px calc(env(safe-area-inset-bottom) + 96px);gap:10px}
 #score{position:absolute;top:calc(env(safe-area-inset-top) + 16px);left:0;right:0;text-align:center;font-size:40px;font-weight:800}
 #pic{font-size:min(38vw,26vh);line-height:1.1}
-#word{font-size:min(15vw,72px);font-weight:900;line-height:1}
+#word{font-size:min(13vw,72px);font-weight:900;line-height:1}
 #hint{font-size:18px;font-weight:600;max-width:340px;line-height:1.35}
-#list{list-style:none;margin:0;padding:0;width:100%;max-width:400px;display:grid;gap:6px;text-align:left}
-#list li{display:grid;grid-template-columns:44px 1fr 30px;align-items:center;padding:7px 12px;border-radius:14px;background:#ffffff1f;font-size:15px;line-height:1.25}
-#list li span:first-child{font-size:28px}#list b{display:block;font-size:17px}#list li.on{background:#2fb170}
-#beat{display:flex;gap:10px}#beat i{width:16px;height:16px;border-radius:50%;background:#ffffff45}#beat i.on{background:#fff;transform:scale(1.35)}
+#list{list-style:none;margin:0;padding:0;width:100%;max-width:400px;display:grid;gap:4px;text-align:left}
+#list li{display:grid;grid-template-columns:36px 1fr 20px;align-items:center;padding:3px 12px;border-radius:14px;background:#ffffff1f;font-size:12.5px;line-height:1.2}
+#list li span:first-child{font-size:22px}#list b{display:block;font-size:14px}#list li.on{background:#2fb170}
+#stage{position:relative;display:grid;place-items:center}
+#ring{position:absolute;width:min(50vw,34vh);aspect-ratio:1;border:7px solid #fff;border-radius:50%}
+#ring.hit{animation:pop .3s ease-out forwards!important}#pic.hit{animation:jump .25s ease-out}
+@keyframes close{from{transform:scale(1.9);opacity:.15}to{transform:scale(1);opacity:1}}
+@keyframes pop{to{transform:scale(1.6);opacity:0}}@keyframes jump{40%{transform:scale(1.3) rotate(-6deg)}}
 nav{position:absolute;left:16px;right:16px;bottom:calc(env(safe-area-inset-bottom) + 20px);display:flex;gap:10px}
 nav button{flex:1;height:60px;border:0;border-radius:30px;background:#fff;color:#2b2d42;font:inherit;font-size:20px;font-weight:800}
 nav button+button{background:#ffffff33;color:#fff}
@@ -26,21 +30,33 @@ nav button+button{background:#ffffff33;color:#fff}
 </head>
 <body>
 <div id="score" hidden>0</div>
-<main><div id="pic">📱</div><div id="word">Moves</div><div id="hint">Do what the voice says, in time with the beat. Sound on, hold on tight.</div><ul id="list" hidden></ul><div id="beat" hidden><i></i><i></i><i></i><i></i></div></main>
+<main><div id="stage"><div id="ring" hidden></div><div id="pic">📱</div></div><div id="word">Moves</div><div id="hint">The voice calls, your move is the next beat. Sound on, hold on tight.</div><ul id="list" hidden></ul></main>
 <nav><button id="play">Play</button><button id="try">Try moves</button></nav>
+<script src="voice.js"></script>
 <script>
 'use strict';
 /*CORE*/
 // One detector for each move. It sees only what happened since the call. s: up - where the sky is in the axes of the phone
 // (x right, y top edge, z out of the screen), a - push of the hand, f - everything the sensor feels, 0 in free fall
+const turns=(s,m,push)=>{if(s.A>push){const l=m.last,d=l?l[0]*s.a[0]+l[1]*s.a[1]+l[2]*s.a[2]:0;if(!l||d<0){m.n=(m.n||0)+1;m.last=s.a}}return m.n||0};
 const MOVES={
-  hammer:{pic:'🔨',word:'HAMMER',hint:'One hard knock in the air, stop sharply',bg:'#d1495b',see:(s,m)=>{if(s.A>16)m.hit=s.t;return m.hit&&s.t-m.hit>.05}},
-  drink:{pic:'🥛',word:'DRINK',hint:'Top edge to your mouth, tip it like a glass',bg:'#00798c',see:(s,m)=>{const p=(s.up[2]<-.25||s.up[1]<-.3)&&Math.abs(s.up[0])<.65;if(!p){m.armed=true;m.since=0}else if(m.armed)m.since=(m.since||0)+s.dt;return m.since>.25}},
-  salt:{pic:'🧂',word:'SALT',hint:'Shake it, three quick shakes',bg:'#6c5b7b',see:(s,m)=>{if(s.A>5){const l=m.last,d=l?l[0]*s.a[0]+l[1]*s.a[1]+l[2]*s.a[2]:0;if(!l||d<0){m.n=(m.n||0)+1;m.last=s.a}}return m.n>=5}},
-  flip:{pic:'🙃',word:'FLIP',hint:'Screen to the floor, then back',bg:'#ef8a17',see:(s,m)=>{if(s.up[2]>-.2)m.armed=true;return m.armed&&s.up[2]<-.75}},
-  key:{pic:'🔑',word:'KEY',hint:'Turn it on its side like a key',bg:'#3a7d44',see:(s,m)=>{const x=Math.abs(s.up[0]);if(x<.55){m.armed=true;m.since=0}else if(m.armed&&x>.75)m.since=(m.since||0)+s.dt;return m.since>.07}},
-  toss:{pic:'🥞',word:'TOSS',hint:'Toss it a little and catch. Over something soft!',bg:'#c2185b',see:(s,m)=>{m.fly=s.F<3.5?(m.fly||0)+s.dt:0;return m.fly>.11}},
-  cover:{pic:'✋',word:'COVER',hint:'Put your whole palm on the screen',bg:'#1b1b2f',see:(s,m)=>m.palm},
+  poke:{pic:'👉',word:'POKE IT',hint:'Tap the screen',bg:'#f2a541'},
+  hammer:{pic:'🔨',word:'HAMMER IT',hint:'One hard knock in the air, stop sharply',bg:'#d1495b',see:(s,m)=>{if(s.A>16)m.hit=s.t;return m.hit&&s.t-m.hit>.03}},
+  shake:{pic:'🍹',word:'SHAKE IT',hint:'Shake it like a cocktail',bg:'#5f4bb6',see:(s,m)=>turns(s,m,6)>=5},
+  flip:{pic:'🙃',word:'FLIP IT',hint:'Screen to the floor, then back',bg:'#ef8a17',see:(s,m)=>{if(s.up[2]>-.2)m.armed=true;return m.armed&&s.up[2]<-.75}},
+  drink:{pic:'🥛',word:'DRINK IT',hint:'Like a glass, screen to the side, tip it up',bg:'#00798c',see:(s,m)=>{const p=s.up[1]<-.2&&Math.abs(s.up[2])<.65;if(!p){if(s.up[1]>-.1)m.armed=true;m.since=0}else if(m.armed)m.since=(m.since||0)+s.dt;return m.since>.12}},
+  key:{pic:'🔑',word:'LOCK IT',hint:'Turn it on its side like a key',bg:'#3a7d44',see:(s,m,calm)=>{const x=Math.abs(s.up[0]),k=x>.75&&s.up[1]>-.2;if(x<.55)m.armed=true;m.since=m.armed&&k?(m.since||0)+s.dt:0;return m.since>(calm?.25:.06)}},
+  salt:{pic:'🧂',word:'SALT IT',hint:'Top edge down like a salt shaker, and shake',bg:'#6c5b7b',see:(s,m)=>{if(s.up[1]>.25&&s.up[2]>-.3)return false;return turns(s,m,5)>=4}},
+  toss:{pic:'🥞',word:'TOSS IT',hint:'Toss a little and catch. Over a bed!',bg:'#c2185b',see:(s,m)=>{m.fly=s.F<3.5?(m.fly||0)+s.dt:0;return m.fly>.1}},
+  beat:{pic:'🥁',word:'BEAT IT',hint:'Two quick knocks, like on a drum',bg:'#b5179e',see:(s,m)=>{if(s.A<7)m.low=true;else if(s.A>12&&m.low!==false&&!(s.t-m.hit<.1)){m.n=(m.n||0)+1;m.hit=s.t;m.low=false}return m.n>=2}},
+  scratch:{pic:'🐶',word:'SCRATCH IT',hint:'Rub the screen with a finger',bg:'#a4703a'},
+  freeze:{pic:'🧊',word:'FREEZE',hint:'Do not move at all',bg:'#4aa8d8'},
+  stir:{pic:'🥄',word:'STIR IT',hint:'Quick circles, like a spoon in a cup',bg:'#8a5a44',see:(s,m)=>{
+    // in a circle the push keeps turning the same way, in a shake it jumps back and forth
+    if(s.A<2)return false;const a=s.a.map(v=>v/s.A),l=m.dir;m.dir=a;if(!l)return false;const c=[l[1]*a[2]-l[2]*a[1],l[2]*a[0]-l[0]*a[2],l[0]*a[1]-l[1]*a[0]],d=l[0]*a[0]+l[1]*a[1]+l[2]*a[2];
+    if(d>-.3)m.sum=(m.sum||[0,0,0]).map((v,i)=>v+c[i]);return Math.hypot(...(m.sum||[0,0,0]))>5.5}},
+  pinch:{pic:'🦀',word:'PINCH IT',hint:'Bring two fingers together on the screen',bg:'#e4572e'},
+  cover:{pic:'✋',word:'COVER IT',hint:'Put your whole palm on the screen',bg:'#1b1b2f'},
 };
 // one sensor event turned into the same axes on every phone
 function sample(e,sign,st,t){
@@ -53,15 +69,25 @@ function sample(e,sign,st,t){
 /*CORE*/
 const $=s=>document.querySelector(s),names=Object.keys(MOVES);
 const needAsk=typeof DeviceMotionEvent!=='undefined'&&typeof DeviceMotionEvent.requestPermission==='function',sign=needAsk?-1:1;
-let ac,mode='menu',mem={},cur=null,calledAt=0,done=false,score=0,best=0,bpm=0,beatAt=0,beatN=0,timers=[],on=false;
-try{best=+localStorage.getItem('moves-best')||0}catch{}
+let ac,mode='menu',mem={},cur=null,calledAt=0,done=false,score=0,best=0,unit=.62,clock=0,step=0,timers=[],on=false;
+try{best=+localStorage.getItem('moves2-best')||0}catch{}
 
 // ---- sound
 function tone(f,d,v,type='triangle',to=f,at=0){const t=ac.currentTime+at,o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(Math.max(20,to),t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d)}
 let nb;function hiss(d,v,hz,at=0){if(!nb){nb=ac.createBuffer(1,ac.sampleRate,ac.sampleRate);const b=nb.getChannelData(0);for(let i=0;i<b.length;i++)b[i]=Math.random()*2-1}
   const t=ac.currentTime+at,s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();s.buffer=nb;f.type='bandpass';f.frequency.value=hz;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);s.connect(f).connect(g).connect(ac.destination);s.start(t,Math.random()*.5,d)}
-const SFX={hammer(){tone(900,.18,.35,'square',500);hiss(.06,.6,2500)},drink(){for(let i=0;i<3;i++)tone(240,.11,.4,'sine',480,i*.12)},salt(){for(let i=0;i<3;i++)hiss(.07,.6,6000,i*.08)},flip(){tone(300,.25,.3,'sine',900)},key(){hiss(.03,.6,3500);tone(1400,.08,.25,'square',1100,.09)},toss(){tone(400,.3,.35,'sine',1300)},cover(){tone(500,.25,.35,'sine',120)}};
-function say(w){try{const s=speechSynthesis,u=new SpeechSynthesisUtterance(w);u.lang='en-US';u.rate=1.25;s.cancel();s.speak(u)}catch{}}
+// the sound of a move is the beat that the song was waiting for, so each has its own funny voice. at: when, from now
+function quack(at,f=330){const t=ac.currentTime+at,o=ac.createOscillator(),b=ac.createBiquadFilter(),g=ac.createGain();o.type='sawtooth';o.frequency.setValueAtTime(f,t);o.frequency.linearRampToValueAtTime(f*1.25,t+.05);o.frequency.exponentialRampToValueAtTime(f*.7,t+.2);b.type='bandpass';b.Q.value=4;b.frequency.setValueAtTime(900,t);b.frequency.linearRampToValueAtTime(1500,t+.06);b.frequency.linearRampToValueAtTime(800,t+.2);g.gain.setValueAtTime(.001,t);g.gain.linearRampToValueAtTime(1.3,t+.02);g.gain.exponentialRampToValueAtTime(.001,t+.22);o.connect(b).connect(g).connect(ac.destination);o.start(t);o.stop(t+.25)}
+const SFX={
+  poke:a=>quack(a),hammer(a){tone(1100,.22,.35,'square',700,a);tone(1650,.3,.2,'sine',1600,a);hiss(.05,.7,2500,a)},
+  shake(a){for(let i=0;i<4;i++)hiss(.06,.7,5000+i%2*2500,a+i*.07)},flip(a){tone(260,.16,.5,'sine',950,a);tone(950,.12,.3,'sine',700,a+.16)},
+  drink(a){for(let i=0;i<3;i++)tone(200+i*40,.09,.6,'sine',520+i*60,a+i*.11)},key(a){hiss(.02,.8,4000,a);tone(700,.05,.3,'square',500,a+.02);hiss(.03,.8,2500,a+.1);tone(1000,.07,.3,'square',900,a+.1)},
+  salt(a){for(let i=0;i<3;i++)hiss(.05,.8,8500,a+i*.09)},toss(a){tone(380,.2,.45,'sine',1500,a);tone(1500,.2,.4,'sine',380,a+.2)},
+  beat(a){for(const d of[0,.13]){tone(210,.14,.8,'sine',80,a+d);hiss(.05,.5,1500,a+d)}},
+  scratch(a){for(let i=0;i<3;i++)hiss(.08,.8,1200+i%2*900,a+i*.09);quack(a+.27,240)},freeze(a){[1568,2093,2637].forEach((f,i)=>tone(f,.4,.22,'sine',f,a+i*.05))},
+  stir(a){for(let i=0;i<4;i++)tone(1900+i%2*350,.1,.2,'triangle',1900+i%2*350,a+i*.08)},pinch(a){tone(700,.1,.35,'square',1500,a);tone(1500,.06,.25,'square',900,a+.1)},cover(a){tone(420,.3,.6,'sawtooth',70,a);hiss(.15,.3,400,a)}};
+const voice={};async function loadVoice(){for(const n of names)if(!voice[n]){const b=Uint8Array.from(atob(VOICE[n]),c=>c.charCodeAt(0)).buffer;ac.decodeAudioData(b,v=>voice[n]=v,()=>{})}}
+function say(n,at){if(!voice[n])return;const s=ac.createBufferSource(),g=ac.createGain();s.buffer=voice[n];s.playbackRate.value=Math.max(1,Math.min(1.35,voice[n].duration/(unit*.95)));g.gain.value=1.5;s.connect(g).connect(ac.destination);s.start(at)}
 
 // ---- sensors
 const st={};
@@ -72,57 +98,88 @@ function onMotion(e){
 let last={t:0,dt:.016,up:[0,.5,.8],a:[0,0,0],A:0,F:9.8};
 function see(s){
   last=s;
-  if(mode==='play'&&cur&&!done&&s.t-calledAt>.12&&MOVES[cur].see(s,mem))good();
-  if(mode==='try')for(const n of names){const m=mem[n]??={};if(m.rest>s.t)continue;if(MOVES[n].see(s,m)){mem[n]={rest:s.t+.9};lit(n)}else if(!(m.start>s.t-1.2)){mem[n]={start:s.t,armed:m.armed,since:m.since,fly:m.fly}}}
+  if(mode==='play'&&cur&&!done&&s.t-calledAt>.1){
+    if(cur==='freeze'){if(s.t-calledAt>unit*.8){if(s.A>3)mem.moved=true;if(!mem.moved&&s.t-calledAt>unit*1.9)good()}}
+    else if(MOVES[cur].see?.(s,mem))good();
+  }
+  if(mode==='try')for(const n of names){const m=mem[n]??={};if(!MOVES[n].see||m.rest>s.t)continue;if(MOVES[n].see(s,m,true)){mem[n]={rest:s.t+.9};lit(n)}else if(!(m.start>s.t-1.2)){mem[n]={start:s.t,armed:m.armed,since:m.since,fly:m.fly,...(s.t-m.hit<.6?m:{}),start:s.t}}}
 }
-// a palm is many touches, one very wide touch, or a touch that the phone itself throws away as a palm
-function palm(e){const t=[...(e.touches||[])];if(e.type==='touchcancel'||t.length>=3||t.some(x=>Math.max(x.radiusX||0,x.radiusY||0)>45)){if(mode==='try')(mem.cover??={}).palm=true;else if(cur==='cover')mem.palm=true;see({...last,t:performance.now()/1000,dt:0,A:0})}}
-for(const t of['touchstart','touchmove','touchcancel'])document.addEventListener(t,e=>{if(t==='touchmove'||mode==='play')e.cancelable&&e.preventDefault();palm(e)},{passive:false});
+// fingers. A palm is many touches, one very wide touch, or a touch that the phone itself throws away as a palm
+const fin={path:0};
+function fingers(e){
+  if(e.target.closest?.('button'))return;
+  const t=[...(e.touches||[])],did=n=>{if(mode==='play'&&cur===n&&!done&&performance.now()/1000-calledAt>.05)good();else if(mode==='try'&&!(fin[n]>performance.now())){fin[n]=performance.now()+900;lit(n)}};
+  if(e.type==='touchstart'&&t.length===1){fin.path=0;fin.x=t[0].clientX;fin.y=t[0].clientY;did('poke')}
+  if(e.type==='touchstart'&&t.length===2)fin.gap=Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY);
+  if(e.type==='touchmove'&&t.length===1&&fin.x!=null){fin.path+=Math.hypot(t[0].clientX-fin.x,t[0].clientY-fin.y);fin.x=t[0].clientX;fin.y=t[0].clientY;if(fin.path>260){fin.path=0;did('scratch')}}
+  if(e.type==='touchmove'&&t.length===2&&fin.gap-Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY)>45){fin.gap=0;did('pinch')}
+  if(e.type==='touchcancel'||t.length>=3||t.some(x=>Math.max(x.radiusX||0,x.radiusY||0)>45))did('cover');
+}
+for(const t of['touchstart','touchmove','touchcancel'])document.addEventListener(t,e=>{if(t==='touchmove'||mode==='play')e.cancelable&&e.preventDefault();fingers(e)},{passive:false});
 document.addEventListener('gesturestart',e=>e.preventDefault());
 
 // ---- practice: every recognised move lights up
 $('#list').innerHTML=names.map(n=>`<li id="l-${n}"><span>${MOVES[n].pic}</span><span><b>${MOVES[n].word}</b>${MOVES[n].hint}</span><span></span></li>`).join('');
-function lit(n){SFX[n]();const l=$('#l-'+n);l.classList.add('on');l.lastChild.textContent='✓';clearTimeout(l.tm);l.tm=setTimeout(()=>l.classList.remove('on'),900)}
+function lit(n){SFX[n](0);const l=$('#l-'+n);l.classList.add('on');l.lastChild.textContent='✓';clearTimeout(l.tm);l.tm=setTimeout(()=>l.classList.remove('on'),900)}
 
-// ---- the game: the call on beat one, four beats to do it, then the next call
-function good(){done=true;score++;$('#score').textContent=score;SFX[cur]();$('#pic').textContent='✅';bpm=Math.min(210,bpm+3)}
-function call(){
-  if(cur&&!done)return over();
-  const last=cur;do cur=names[Math.random()*names.length|0];while(cur===last);
-  mem={};done=false;calledAt=performance.now()/1000;const m=MOVES[cur];
-  document.body.style.background=m.bg;$('#pic').textContent=m.pic;$('#word').textContent=m.word;$('#hint').textContent=score<7?m.hint:'';say(m.word.toLowerCase()+'!');
+// ---- the game is one song: the voice calls - your move makes the sound - tuts - tuts - the next call. No move, no beat, game over
+function good(){
+  done=true;score++;$('#score').textContent=score;
+  // a bit early is fine: the sound still lands on the beat
+  const due=Math.max(0,hitAt-ac.currentTime);SFX[cur](due);
+  timers.push(setTimeout(()=>{$('#pic').classList.add('hit');$('#ring').classList.add('hit')},due*1000));
+  unit=Math.max(.34,unit*.985);
 }
+// new moves join one by one
+const pool=()=>names.slice(0,Math.min(names.length,4+Math.floor(score/3)));
+let next=null,hitAt=0;
+function pickNext(){const p=pool(),fresh=p[p.length-1];do next=score%3===0&&score&&next!==fresh?fresh:p[Math.random()*p.length|0];while(next===cur&&p.length>1);return next}
+function call(n,at){
+  if(mode!=='play')return;
+  cur=n;mem={};done=false;calledAt=performance.now()/1000;hitAt=at+unit;const m=MOVES[cur],p=$('#pic'),g=$('#ring');
+  document.body.style.background=m.bg;p.textContent=m.pic;$('#word').textContent=m.word;$('#hint').textContent=m.seen>1?'':m.hint;m.seen=(m.seen||0)+1;
+  for(const e of[p,g])e.classList.remove('hit');g.style.animation='none';g.offsetWidth;g.style.animation=`close ${unit}s linear forwards`;
+}
+const kick=at=>{tone(170,.16,.8,'sine',42,at);hiss(.02,.3,3000,at)},hat=(at,v=.25)=>hiss(.035,v,8500,at),clap=at=>{hiss(.1,.5,1700,at);hiss(.06,.4,2300,at+.015)};
 function later(at,f){timers.push(setTimeout(f,Math.max(0,(at-ac.currentTime)*1000)))}
 function tick(){
   if(mode!=='play')return;
-  while(beatAt<ac.currentTime+.12){
-    const n=beatN,at=beatAt-ac.currentTime;
-    tone(n%4===0?150:110,.14,.5,'sine',45,Math.max(0,at));hiss(.03,.18,8000,Math.max(0,at+30/bpm));if(n%4===2)hiss(.09,.3,1800,Math.max(0,at));
-    later(beatAt,()=>{if(mode!=='play')return;document.querySelectorAll('#beat i').forEach((d,i)=>d.classList.toggle('on',i===n%4));if(n>=4&&n%4===0)call();else if(n<4)$('#word').textContent=4-n});
-    beatAt+=60/bpm;beatN++;
+  // step: half a beat. Eight of them make one move: CALL . (you) . tuts . tuts .
+  while(mode==='play'&&clock<ac.currentTime+.1){
+    const at=Math.max(0,clock-ac.currentTime),n=step,t=clock,q=n%8;
+    if(n<8){n%2?hat(at,.4):kick(at);if(n%4===2)clap(at);later(t,()=>{if(n%2===0)$('#word').textContent=4-n/2})}
+    else{
+      if(q===0){const w=pickNext();kick(at);say(w,t);later(t,()=>call(w,t))}
+      if(q===1)hat(at);
+      // q 2 is the beat of the player: the drums keep silent
+      if(q===4||q===6){kick(at);clap(at)}
+      if(q===5||q===7)hat(at,.4);
+      if(q===5)later(t,()=>{if(!done)over()}); // too late even for a slow hand
+    }
+    clock+=unit/2;step++;
   }
-  timers.push(setTimeout(tick,30));
+  timers.push(setTimeout(tick,20));
 }
 function over(){
-  mode='menu';timers.forEach(clearTimeout);timers=[];try{speechSynthesis.cancel()}catch{}
-  tone(300,.6,.4,'sawtooth',70);document.body.style.background='#2b2d42';
-  const nb=score>best;if(nb){best=score;try{localStorage.setItem('moves-best',best)}catch{}}
+  mode='menu';timers.forEach(clearTimeout);timers=[];
+  tone(300,.7,.5,'sawtooth',60);tone(150,.7,.4,'square',40);document.body.style.background='#2b2d42';
+  const nb=score>best;if(nb){best=score;try{localStorage.setItem('moves2-best',best)}catch{}}
   $('#pic').textContent=nb?'🏆':'💥';$('#word').textContent=score;$('#hint').textContent=`Missed: ${MOVES[cur].word.toLowerCase()}. Best ${best}`;
-  $('#score').hidden=$('#beat').hidden=true;
+  $('#score').hidden=$('#ring').hidden=true;$('#pic').classList.remove('hit');
   // the palm may still lie on the screen
   setTimeout(()=>{if(mode==='menu')$('nav').hidden=false},700);
 }
 async function wake(){
   if(!ac){try{navigator.audioSession.type='playback'}catch{}ac=new(window.AudioContext||window.webkitAudioContext)()}
-  ac.resume();try{speechSynthesis.speak(new SpeechSynthesisUtterance(' '))}catch{}
+  ac.resume();loadVoice();
   try{navigator.wakeLock?.request('screen').catch(()=>{})}catch{}
   if(on||wake.ok)return true;
   if(needAsk){let r='denied';try{r=await DeviceMotionEvent.requestPermission()}catch{}if(r!=='granted'){$('#hint').textContent='No access to motion. Close this tab, open the link again and tap Allow.';return false}}
   addEventListener('devicemotion',onMotion);return wake.ok=true;
 }
-$('#play').onclick=async()=>{if(!await wake())return;mode='play';cur=null;done=true;score=0;bpm=100;beatN=0;beatAt=ac.currentTime+.3;timers.forEach(clearTimeout);timers=[];
-  $('#list').hidden=true;for(const i of['#pic','#word','#hint','#beat','#score'])$(i).hidden=false;$('#score').textContent=0;$('#pic').textContent='📱';$('#hint').textContent='Get ready';$('nav').hidden=true;tick()};
-$('#try').onclick=async()=>{if(!await wake())return;mode='try';mem={};$('#list').hidden=false;for(const i of['#pic','#word','#hint','#beat','#score'])$(i).hidden=true};
+$('#play').onclick=async()=>{if(!await wake())return;mode='play';cur=null;done=true;score=0;unit=.62;step=0;clock=ac.currentTime+.3;next=null;timers.forEach(clearTimeout);timers=[];
+  $('#list').hidden=true;for(const i of['#pic','#word','#hint','#ring','#score'])$(i).hidden=false;$('#score').textContent=0;$('#pic').textContent='📱';$('#hint').textContent='Get ready';$('nav').hidden=true;tick()};
+$('#try').onclick=async()=>{if(!await wake())return;mode='try';mem={};$('#list').hidden=false;for(const i of['#pic','#word','#hint','#ring','#score'])$(i).hidden=true};
 </script>
 </body>
 </html>
