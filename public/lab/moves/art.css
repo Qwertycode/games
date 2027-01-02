@@ -2,7 +2,7 @@
 .art{display:block;width:100%;height:100%;overflow:visible}
 .art :is(g,rect,path,ellipse):not([transform]){transform-origin:120px 120px}
 .art .conf rect{transform-box:fill-box;transform-origin:center}
-.art .f2{opacity:0}.art .f1,.art .f2,[class^=poke-],[class^=ham-],[class^=flip-],[class^=drink-],[class^=key-],[class^=toss-],[class^=beat-],[class^=pin-],.cov,.spark{animation:calc(var(--u)*2) linear infinite}
+.art .f2{opacity:0}.art .f1,.art .f2,[class^=poke-],[class^=ham-],[class^=flip-],[class^=drink-],[class^=key-],[class^=toss-],[class^=beat-],[class^=pin-],.spark{animation:calc(var(--u)*2) linear infinite}
 .art .f1{animation-name:f1}.art .f2{animation-name:f2}@keyframes f1{0%,47%{opacity:1}48%,92%{opacity:0}93%{opacity:1}}@keyframes f2{0%,47%{opacity:0}48%,92%{opacity:1}93%{opacity:0}}
 .art .spark{animation-name:spark;opacity:0}@keyframes spark{0%,48%{opacity:0;transform:scale(.3)}52%{opacity:1;transform:scale(.8)}66%{opacity:1;transform:scale(1.25)}74%,100%{opacity:0;transform:scale(1.4)}}
 .poke-h{animation-name:poke-h}@keyframes poke-h{0%{transform:translateX(52px)}36%{transform:translateX(74px)}50%{transform:translateX(-4px)}60%{transform:translateX(6px)}100%{transform:translateX(52px)}}
@@ -19,8 +19,8 @@
 .art g.drink-p:not([transform]),.art ellipse.drink-p:not([transform]){animation-name:drink-p;transform-origin:172px 66px}@keyframes drink-p{0%,10%{transform:none}50%,80%{transform:translate(-66px,76px) rotate(-108deg)}100%{transform:none}}
 .art g.drink-m:not([transform]),.art ellipse.drink-m:not([transform]){animation-name:drink-m;transform-origin:88px 146px}@keyframes drink-m{0%,20%{transform:scale(.8,.45)}44%{transform:scale(1.1)}56%{transform:scale(.85,1)}66%{transform:scale(1.05,.9)}78%{transform:scale(.85,1)}100%{transform:scale(.8,.45)}}
 .drink-e{animation-name:drink-e}@keyframes drink-e{0%,20%{transform:none}48%,80%{transform:translate(3px,5px)}100%{transform:none}}
-.art g.key-p:not([transform]),.art ellipse.key-p:not([transform]){animation-name:key-p;transform-origin:120px 163px}@keyframes key-p{0%,30%{transform:none}38%{transform:rotate(-12deg)}50%{transform:rotate(96deg)}56%,84%{transform:rotate(90deg)}100%{transform:none}}
-.key-s{animation-name:key-s}@keyframes key-s{0%,46%{transform:translateY(-20px)}51%,86%{transform:none}100%{transform:translateY(-20px)}}
+.art g.key-p:not([transform]),.art ellipse.key-p:not([transform]){animation-name:key-p;transform-origin:102px 150px}@keyframes key-p{0%,30%{transform:none}38%{transform:rotate(-12deg)}50%{transform:rotate(96deg)}56%,84%{transform:rotate(90deg)}100%{transform:none}}
+.key-s{animation-name:key-s}@keyframes key-s{0%,46%{transform:translateX(-36px)}51%,86%{transform:none}100%{transform:translateX(-36px)}}
 .art g.toss-p:not([transform]),.art ellipse.toss-p:not([transform]){animation-name:toss-p;transform-origin:120px 124px}@keyframes toss-p{0%,36%{transform:none;animation-timing-function:ease-in}45%{transform:translateY(12px);animation-timing-function:ease-out}68%{transform:translateY(-92px) rotate(190deg);animation-timing-function:ease-in}90%{transform:translateY(0) rotate(360deg)}94%{transform:translateY(6px) rotate(360deg)}100%{transform:rotate(360deg)}}
 .toss-h{animation-name:toss-h}@keyframes toss-h{0%,36%{transform:none}45%{transform:translateY(12px)}52%{transform:translateY(-16px)}64%,88%{transform:none}93%{transform:translateY(7px)}100%{transform:none}}
 .art g.beat-p:not([transform]),.art ellipse.beat-p:not([transform]){animation-name:beat-p;transform-origin:70px 60px}@keyframes beat-p{0%{transform:translateY(-12px)}36%{transform:translateY(-34px) rotate(-16deg)}50%{transform:translateY(16px) rotate(8deg)}58%{transform:translateY(-22px) rotate(-10deg)}67%{transform:translateY(16px) rotate(8deg)}100%{transform:translateY(-12px)}}
@@ -32,7 +32,10 @@
 .pin-r{animation-name:pin-r}@keyframes pin-r{0%,30%{transform:translateX(46px)}50%,74%{transform:translateX(-14px)}100%{transform:translateX(46px)}}
 .pin-l{animation-name:pin-l}@keyframes pin-l{0%,30%{transform:translateX(-46px)}50%,74%{transform:translateX(14px)}100%{transform:translateX(-46px)}}
 .pin-p{animation-name:pin-p}@keyframes pin-p{0%,44%{transform:none}52%,74%{transform:scale(.84,1.07)}84%{transform:scale(1.05,.98)}92%,100%{transform:none}}
-.cov{animation-name:cov}@keyframes cov{0%,16%{transform:translateY(170px) rotate(14deg)}50%{transform:none}54%{transform:scale(1.04)}80%{transform:none}100%{transform:translateY(170px) rotate(14deg)}}
+.art g.gig:not([transform]){animation:gig calc(var(--u)/4) ease-in-out infinite alternate;transform-origin:120px 190px}@keyframes gig{from{transform:rotate(-5deg) translateY(3px)}to{transform:rotate(5deg) translateY(-5px)}}
+.tic-a{animation:tic-a calc(var(--u)/3) ease-in-out infinite alternate}@keyframes tic-a{from{transform:translateX(26px)}to{transform:translateX(-6px)}}
+.tic-b{animation:tic-b calc(var(--u)/3) ease-in-out infinite alternate-reverse}@keyframes tic-b{from{transform:translateX(-26px)}to{transform:translateX(6px)}}
+.ha text{animation:ha var(--u) ease-in-out infinite alternate;transform-box:fill-box;transform-origin:center}.ha text+text{animation-direction:alternate-reverse}@keyframes ha{from{transform:scale(.7) rotate(-12deg)}to{transform:scale(1.15) rotate(8deg)}}
 .art g.bob:not([transform]),.art ellipse.bob:not([transform]){animation:bob calc(var(--u)/1) cubic-bezier(.3,0,.7,1) infinite alternate;transform-origin:120px 190px}@keyframes bob{from{transform:rotate(-6deg) translateY(4px)}50%{transform:translateY(-10px)}to{transform:rotate(6deg) translateY(4px)}}
 .notes path{animation:note calc(var(--u)*2) ease-out infinite}@keyframes note{0%{transform:translateY(22px);opacity:0}25%{opacity:1}100%{transform:translateY(-22px);opacity:0}}
 .bat-a{animation:bat-a var(--u) ease-in infinite alternate}@keyframes bat-a{from{transform:translateX(-14px)}to{transform:translateX(10px) rotate(4deg)}}
