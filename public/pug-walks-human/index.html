@@ -62,7 +62,7 @@ body[data-s=start] #start{display:flex}
 #card button{font-size:19px;min-height:52px;border-radius:26px;background:var(--gold);padding:0 16px}#card button{position:relative;padding:0 58px}#card button svg{position:absolute;left:20px;top:50%;margin-top:-13px;width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}#card button.alt{background:#d9eff6}
 #card #stamp{position:absolute;right:-8px;top:-46px;width:auto;padding:7px 14px 5px;border:5px solid #2f8a46;outline:3px solid #fff;border-radius:12px;background:#fff;color:#2f8a46;box-shadow:none;font-size:25px;font-weight:800;line-height:1;text-align:center;text-transform:uppercase;transform:rotate(13deg)}#card #stamp.lost{border-color:#e3262f;color:#e3262f}#stamp small{display:block;font-size:15px;line-height:1.15;text-transform:none}
 /* language: two flags on the first visit, then a small flag in the corner of the title screen */
-#hud #langB svg{width:28px;height:auto;border-radius:4px}body:not([data-s=start]) #langB,body[data-s=lang] #hud{display:none}
+#hud #langB svg{width:28px;height:auto;border-radius:4px}body:not([data-s=start]) #langB,body:is([data-s=lang],[data-s=load]) #hud{display:none}
 #lang{position:fixed;inset:0;display:none;place-content:end center;padding:16px 16px calc(max(28px,5vh) + var(--b));pointer-events:none}body[data-s=lang] #lang{display:grid}
 #lang div{display:flex;gap:14px;pointer-events:auto}#lang button{display:grid;gap:8px;justify-items:center;width:min(42vw,190px);padding:12px 12px 8px;border-radius:26px;background:var(--paper);font-size:20px;font-weight:800;box-shadow:0 6px 0 var(--ink)}#lang button:active{transform:translateY(4px);box-shadow:0 2px 0 var(--ink)}#lang svg{width:100%;height:auto;border-radius:16px;display:block}
 @media(min-aspect-ratio:1/1){#lang{place-content:center end;padding:16px max(7vw,var(--r)) 16px 16px}#lang button{width:min(19vw,170px)}}
@@ -70,7 +70,7 @@ html[lang=uk] #start h1{font-size:clamp(34px,min(11.2vw,9vh),76px);line-height:.
 #safe{position:fixed;visibility:hidden;pointer-events:none;padding-bottom:var(--b)}
 #live{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 @media(max-height:460px) and (min-aspect-ratio:1/1){#start{padding-block:10px;gap:10px}#start h1{font-size:38px;-webkit-text-stroke-width:8px}#mg{display:none}#hint{font-size:14px}#start nav{gap:8px}#go{min-height:52px}#tip{top:calc(128px + var(--t))}}
-</style></head><body data-s="start">
+</style></head><body data-s="load">
 <canvas id="cv" tabindex="0" aria-label="Game. Arrow keys or WASD run, hold shift to pull hard, escape pauses."></canvas>
 <div id="grip"><i></i></div><div id="say"><b></b></div><div id="pops"></div>
 <div id="hud"><button id="langB" type="button" aria-label="Language, мова"></button><b id="kg"><i></i><span>6.0 kg</span></b><b id="tot" aria-label="Stars"></b><button id="ps" type="button" aria-label="Pause"><svg viewBox="0 0 22 22" aria-hidden="true"><path d="M6 4v14M16 4v14" stroke="currentColor" stroke-width="5" stroke-linecap="round"/></svg></button><button id="mute" type="button" aria-label="Mute" aria-pressed="false"><svg viewBox="0 0 22 22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2 8v6h4l5 4V4L6 8Z" fill="currentColor"/><path class="on" d="M14.5 8q2 3 0 6M17.5 5.5q4 5.5 0 11"/><path class="off" d="m15 8.5 5 5M20 8.5l-5 5"/></svg></button></div>
@@ -78,6 +78,11 @@ html[lang=uk] #start h1{font-size:clamp(34px,min(11.2vw,9vh),76px);line-height:.
 <div id="intro"><h2 id="im" class="out"></h2><p id="iu"></p></div><div id="safe"></div><div id="stick"><u></u><i></i></div><div id="tip"></div>
 <div id="start"><h1 class="out" id="title">Pug Walks <span>Human</span></h1><nav><p id="hint" class="out"></p><button id="go" type="button">Play</button><div id="pick"><button id="pv" type="button" aria-label="Previous map"><svg viewBox="0 0 22 22" aria-hidden="true"><path d="M14 4 7 11l7 7"/></svg></button><div><b id="mn"></b><small id="mb"></small></div><button id="nx" type="button" aria-label="Next map"><svg viewBox="0 0 22 22" aria-hidden="true"><path d="m8 4 7 7-7 7"/></svg></button><div id="dots" role="img"></div><ul id="mg" class="goals"></ul></div><div id="extra"><button id="hat" type="button" aria-label="Change the hat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 17c0-8 3-12 7-12s7 4 7 12Z" fill="#ff7fb0" stroke="#1b2340" stroke-width="2" stroke-linejoin="round"/><path d="M2.5 17.5h19" stroke="#1b2340" stroke-width="4" stroke-linecap="round"/><path d="M6 13.5h12" stroke="#1b2340" stroke-width="2"/></svg><span></span></button><button id="suit" type="button" aria-label="Change the outfit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3v6H5.5v12H11v-6h2v6h5.5V9H17V3h-2.5v6h-5V3Z" fill="#5d8ed4" stroke="#1b2340" stroke-width="2" stroke-linejoin="round"/><path d="M9.5 12h5" stroke="#1b2340" stroke-width="2"/></svg><span></span></button></div><button id="install" type="button" hidden>Full screen</button></nav></div>
 <div id="lang"><div><button type="button" data-l="en" lang="en"><svg viewBox="0 0 60 40" aria-hidden="true"><path fill="#012169" d="M0 0h60v40H0z"/><path stroke="#fff" stroke-width="8" d="m0 0 60 40M60 0 0 40"/><path stroke="#c8102e" stroke-width="3" d="m0 0 60 40M60 0 0 40"/><path stroke="#fff" stroke-width="13" d="M30 0v40M0 20h60"/><path stroke="#c8102e" stroke-width="8" d="M30 0v40M0 20h60"/></svg>English</button><button type="button" data-l="uk" lang="uk"><svg viewBox="0 0 60 40" aria-hidden="true"><path fill="#0057b7" d="M0 0h60v20H0z"/><path fill="#ffd700" d="M0 20h60v20H0z"/></svg>Українська</button></div></div>
+<script>
+// before the heavy files load: the flags on the first visit, otherwise nothing but the sky until the title screen is ready in the right language
+{let l;try{l=JSON.parse(localStorage.getItem('pug-walks-human'))?.lang}catch{}
+if(l)document.documentElement.lang=l;else{document.body.dataset.s='lang';for(const b of document.querySelectorAll('#lang button'))b.onclick=()=>{self.early=b.dataset.l;document.body.dataset.s='load'}}}
+</script>
 <div id="card" role="dialog" aria-labelledby="ct"><div><div id="stamp" hidden></div><h2 id="ct"></h2><div id="big"></div><ul id="goals" class="goals"></ul><p id="cp"></p><p id="cq"></p><nav id="cb"></nav></div></div>
 <div id="live" aria-live="polite"></div>
 <script src="three.min.js"></script>
@@ -1035,6 +1040,7 @@ const TITLE={en:['Pug Walks','Human'],uk:['Мопс вигулює','людин�
 function speak(l){const bt=$('install'),was=INSTALL.find(k=>k===bt.textContent||PugText.UK[k]===bt.textContent);setLang(l);document.documentElement.lang=l;if(was)bt.textContent=tr(was);$('title').innerHTML=`${TITLE[l][0]} <span>${TITLE[l][1]}</span>`;$('langB').innerHTML=$('lang').querySelector(`[data-l=${l}] svg`).outerHTML;for(const[e,s]of labels)e.setAttribute('aria-label',tr(s))}
 const askLang=()=>document.body.dataset.s='lang';$('langB').onclick=()=>{audio();askLang()};
 for(const b of $('lang').querySelectorAll('button'))b.onclick=()=>{audio();prog.lang=b.dataset.l;save();speak(prog.lang);show('start');menu()};
+if(self.early){prog.lang=self.early;save()}
 fit();speak(prog.lang==='uk'?'uk':'en');start();if(!prog.lang)askLang();self.game={get w(){return w},get screen(){return screen},play,start,tick,draw,cam,ren};requestAnimationFrame(t=>{last=t;frame(t)});
 }
 }
