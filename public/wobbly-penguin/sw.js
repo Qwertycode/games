@@ -1,5 +1,5 @@
 // Written by `npm run stamp`. Everything is cached on the first visit, so the game opens with no network.
-const PREFIX = 'wobbly-penguin-', VERSION = PREFIX + 'fb1cb128b1cd';
+const PREFIX = 'wobbly-penguin-', VERSION = PREFIX + '343518ffdc17';
 const FILES = ["./","../shell.js","baloo-2-latin-700-normal.woff2","baloo-2-latin-800-normal.woff2","icon-180.png","icon-192.png","icon-512.png","manifest.webmanifest","three.min.js"];
 
 self.addEventListener('install', (e) => e.waitUntil((async () => {

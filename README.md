@@ -3,6 +3,7 @@
 **Play: https://qwertycode.github.io/games/**
 
 - [Pug Walks Human](https://qwertycode.github.io/games/pug-walks-human/)
+- [No You Can’t](https://qwertycode.github.io/games/no-you-cant/)
 - [Wobbly Penguin](https://qwertycode.github.io/games/wobbly-penguin/)
 - [Last Car Running](https://qwertycode.github.io/games/last-car-running/)
 
@@ -20,8 +21,10 @@ npm run itch      # ZIP files for itch.io in workspace/, upload them there by ha
 
 A push to `main` runs the tests and publishes `public/` to GitHub Pages. An installed game downloads an update in the background and shows it on the next launch.
 
-A new game: a folder in `public/` with `index.html` (`data-game` set to the folder name, `../shell.js` at the end), `manifest.webmanifest`, icons and `og.png`, plus a card in `public/index.html`.
+A new game: a folder in `public/` with `index.html` (`data-game` set to the folder name, `../shell.js` at the end), `manifest.webmanifest`, icons and `og.png`, plus a card in `public/index.html`. `public/og.png` and `public/icon.png` show every game, redraw them too.
+
+No You Can’t is in English and Ukrainian (`i18n.js`, keys are the English lines). Its mini games are in `games.js`, `games2.js` and `games3.js`.
 
 `public/shell.js` counts visits with GoatCounter, without cookies, and handles full screen, install and offline.
 
-Includes [three.js](https://threejs.org) (MIT) and the [Baloo 2](https://github.com/EkType/Baloo2) font (SIL OFL 1.1).
+Includes [three.js](https://threejs.org) (MIT) and the [Baloo 2](https://github.com/EkType/Baloo2), [Gabarito](https://github.com/naipefoundry/gabarito) and [Rubik](https://github.com/googlefonts/rubik) fonts (SIL OFL 1.1).

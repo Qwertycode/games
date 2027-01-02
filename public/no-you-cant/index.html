@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en" data-game="no-you-cant">
+<head>
+<meta charset="utf-8">
+<title>No You Can’t</title>
+<meta name="description" content="Hitting the top corner? Nothing simpler. But can you? 50 tiny games, one try each. Lose once and it starts over. Free, no ads, works offline.">
+<link rel="canonical" href="https://qwertycode.github.io/games/no-you-cant/">
+<meta property="og:type" content="website"><meta property="og:url" content="https://qwertycode.github.io/games/no-you-cant/"><meta property="og:title" content="No You Can’t"><meta property="og:description" content="Hitting the top corner? Nothing simpler. But can you? 50 tiny games, one try each. Lose once and it starts over. Free, no ads, works offline."><meta property="og:image" content="https://qwertycode.github.io/games/no-you-cant/og.png"><meta name="twitter:card" content="summary_large_image">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="No You Can’t">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-180.png">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#000000">
+<style>
+@font-face{font-family:Gabarito;src:url(gabarito.woff2) format("woff2");font-weight:400 900;font-display:block}
+@font-face{font-family:Rubik;src:url(rubik-cyr.woff2) format("woff2");font-weight:300 900;font-display:block;unicode-range:U+0301,U+0400-045F,U+0490-0491,U+2116}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;background:#000;color:#fff;color-scheme:dark;overflow:hidden;overscroll-behavior:none}
+body{font:500 18px/1.3 Gabarito,Rubik,system-ui,sans-serif;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.s{position:fixed;inset:0;background:#000;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:max(20px,env(safe-area-inset-top)) max(20px,env(safe-area-inset-right)) max(20px,env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left));--u:min(1vw,.62vh,5px)}
+.s.on{display:flex}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:3px solid #ffc93c;outline-offset:4px}
+.go{background:#fff;color:#000;font-weight:800;font-size:calc(var(--u)*7);line-height:1;padding:.62em 1.25em .68em;border-radius:99px;min-height:52px;transition:transform .12s}
+.go:hover{transform:scale(1.04)}.go:active{transform:scale(.95)}
+.quiet{color:#8d8d8d;font-size:16px;min-height:44px;padding:8px 14px}.quiet:hover{color:#fff}
+.hid{visibility:hidden}
+h1{font-size:calc(var(--u)*23);line-height:.86;font-weight:900;letter-spacing:-.035em;margin:0 0 .5em;text-align:left}
+h1 span{display:inline-block}
+#tee{transform-origin:18% 4%;animation:sw 2.6s ease-in-out infinite alternate;--a:0deg}
+@keyframes sw{from{transform:translateX(var(--x,0em)) rotate(calc(var(--a)*.72))}to{transform:translateX(var(--x,0em)) rotate(var(--a))}}
+#best{color:#8d8d8d;margin:1.4em 0 0;min-height:2.6em}
+#reelT{font-size:calc(var(--u)*6.6);color:#b9b9b9;min-height:1.3em;margin:0}
+#win{height:calc(var(--u)*42);overflow:hidden;position:relative;width:calc(100% + 32px);max-width:640px;margin:calc(var(--u)*3) -16px;-webkit-mask:linear-gradient(transparent,#000 34%,#000 66%,transparent);mask:linear-gradient(transparent,#000 34%,#000 66%,transparent)}
+#win.done{-webkit-mask:none;mask:none}
+#strip{position:absolute;left:0;right:0;top:0;will-change:transform}
+#strip div{height:calc(var(--u)*14);line-height:calc(var(--u)*14);font-size:calc(var(--u)*9.6);font-weight:800;letter-spacing:-.02em;white-space:nowrap;transition:opacity .25s,transform .35s cubic-bezier(.2,2,.4,1)}
+#win.done #strip div{opacity:0}#win.done #strip .hit{opacity:1;transform:scale(1.06)}
+#ask{font-size:calc(var(--u)*6.6);color:#b9b9b9;margin:0 0 calc(var(--u)*8);min-height:1.3em}
+#say p{font-size:calc(var(--u)*10.5);font-weight:800;line-height:1.06;letter-spacing:-.02em;max-width:11em;margin:0}
+#say small{display:block;color:#8d8d8d;font-size:calc(var(--u)*5);margin-top:1.1em;min-height:1.3em}
+#lose h2{font-size:calc(var(--u)*14.5);font-weight:900;letter-spacing:-.03em;line-height:.95;margin:0}
+#why{font-size:calc(var(--u)*5.6);color:#b9b9b9;margin:.7em 0 0;min-height:1.3em}
+#row{display:flex;gap:calc(var(--u)*1.7);margin:calc(var(--u)*12) 0 calc(var(--u)*4)}
+#row i{width:calc(var(--u)*5);height:calc(var(--u)*5);border-radius:50%;background:#2c2c2c}#row i.y{background:#fff}#row i.x{background:#e0245e}
+#rankL{color:#8d8d8d;margin:0}#rank{font-size:calc(var(--u)*8.4);font-weight:800;letter-spacing:-.02em;line-height:1.1;margin:.1em 0 calc(var(--u)*11)}
+#end{background:#fff;color:#000}#end .go{background:#000;color:#fff}#end h1{text-align:center}
+#end .f{animation:fall 1.5s .9s cubic-bezier(.5,0,.9,.5) forwards;transform-origin:20% 10%}
+@keyframes fall{20%{transform:rotate(14deg)}35%{transform:rotate(8deg)}to{transform:translateY(130vh) rotate(70deg)}}
+#end p{opacity:0;animation:in .6s 2.9s forwards;margin:0 0 1.6em;max-width:22em}#end button{opacity:0;animation:in .6s 3.4s forwards}#end .quiet{color:#666;margin-top:8px}#end .quiet:hover{color:#000}@keyframes in{to{opacity:1}}
+#hud{position:fixed;left:0;right:0;top:max(14px,env(safe-area-inset-top));display:none;flex-direction:column;align-items:center;gap:10px;pointer-events:none}
+#hud.on{display:flex}
+#dots{display:flex;gap:6px;background:rgba(0,0,0,.28);padding:7px 10px;border-radius:99px}#dots i{width:9px;height:9px;border-radius:50%;background:rgba(255,255,255,.35)}#dots i.y{background:#fff}#dots i.n{background:#ffc93c}
+#dots b{color:#fff;font-size:16px;line-height:9px;padding-right:2px}#row b{font-size:calc(var(--u)*20);line-height:.8;font-weight:900}
+#hint{background:#000;color:#fff;font-weight:700;font-size:20px;padding:9px 18px 11px;border-radius:26px;line-height:1.15;max-width:min(86vw,440px);text-align:center;text-wrap:balance;transition:opacity .3s,transform .32s cubic-bezier(.3,0,.2,1)}#hint.mid{transform:translateY(calc(50vh - 110px)) scale(1.32);max-width:min(66vw,340px)}
+.ic{position:fixed;top:max(10px,env(safe-area-inset-top));z-index:5;width:52px;height:52px;display:none;place-items:center;border-radius:50%;padding:0}.ic.on{display:grid}.ic:hover{background:rgba(128,128,128,.22)}
+#mute{right:max(10px,env(safe-area-inset-right));color:#fff}#mute svg{width:30px;height:30px}#mute .w{display:block}#mute[aria-pressed=true] .w,#mute .x{display:none}#mute[aria-pressed=true] .x{display:block}
+#langB{left:max(10px,env(safe-area-inset-left))}#langB svg{width:34px;height:auto;border-radius:5px;display:block}
+#lang div{display:flex;gap:18px;flex-wrap:wrap;justify-content:center}#lang button{display:grid;gap:14px;justify-items:center;font-size:20px;font-weight:700;padding:14px;border-radius:22px;transition:transform .12s}#lang button:hover{background:#1d1d1d}#lang button:active{transform:scale(.95)}#lang svg{width:min(38vw,190px);height:auto;border-radius:14px;display:block}
+html[lang=uk] h1{font-size:calc(var(--u)*19.5);line-height:.95}html[lang=uk] #strip div{font-size:calc(var(--u)*8.1);letter-spacing:-.03em}html[lang=uk] #reelT,html[lang=uk] #ask{font-size:calc(var(--u)*5.9)}html[lang=uk] .go{font-size:calc(var(--u)*6.4)}html[lang=uk] #lose h2{font-size:calc(var(--u)*12)}html[lang=uk] #say p{font-size:calc(var(--u)*9.2)}html[lang=uk] #rank{font-size:calc(var(--u)*7.6)}html[lang=uk] #tee{transform-origin:6% 20%}
+/* iOS 26 gives a home screen app a viewport shorter than the screen unless the page is as tall as the screen (WebKit 301108) */
+@media (display-mode:standalone),(display-mode:fullscreen){html{min-height:min(100lvh,calc(100% + env(safe-area-inset-top,0px)))}}
+[hidden]{display:none!important}
+@media(prefers-reduced-motion:reduce){#tee{animation:none;transform:translateX(var(--x,0em)) rotate(var(--a))}}
+</style>
+</head>
+<body>
+<canvas id="cv" aria-label="Mini game"></canvas>
+<div id="hud"><div id="dots"></div><div id="hint"></div></div>
+
+<section class="s on" id="home">
+  <h1 id="ttl"></h1>
+  <button class="go" id="play" data-t="play"></button>
+  <p id="best"></p>
+  <button class="quiet" id="install" type="button" hidden data-t="Full screen"></button>
+</section>
+
+<section class="s" id="reel">
+  <p id="reelT"></p>
+  <div id="win"><div id="strip"></div></div>
+  <p id="ask"></p>
+  <button class="go hid" id="try" data-t="let’s try"></button>
+</section>
+
+<section class="s" id="say"><p></p><small></small></section>
+
+<section class="s" id="lose">
+  <h2></h2><p id="why"></p>
+  <div id="row"></div>
+  <p id="rankL"></p><p id="rank"></p>
+  <button class="go" id="again" data-t="again"></button>
+  <button class="quiet" id="toHome" data-t="give up"></button>
+</section>
+
+<section class="s" id="end">
+  <h1 id="ttl2"></h1>
+  <p id="endT"></p>
+  <button class="go" id="endB"></button>
+  <button class="quiet" id="endH" data-t="quit while you can"></button>
+</section>
+
+<section class="s" id="lang"><div>
+  <button data-l="en" lang="en"><svg viewBox="0 0 60 40" aria-hidden="true"><path fill="#012169" d="M0 0h60v40H0z"/><path stroke="#fff" stroke-width="8" d="m0 0 60 40M60 0 0 40"/><path stroke="#c8102e" stroke-width="3" d="m0 0 60 40M60 0 0 40"/><path stroke="#fff" stroke-width="13" d="M30 0v40M0 20h60"/><path stroke="#c8102e" stroke-width="8" d="M30 0v40M0 20h60"/></svg>English</button>
+  <button data-l="uk" lang="uk"><svg viewBox="0 0 60 40" aria-hidden="true"><path fill="#0057b7" d="M0 0h60v20H0z"/><path fill="#ffd700" d="M0 20h60v20H0z"/></svg>Українська</button>
+</div></section>
+
+<button class="ic" id="langB" aria-label="Language, мова"></button>
+<button class="ic" id="mute" aria-pressed="false" aria-label="Mute"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path fill="currentColor" d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path class="w" d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.3a8 8 0 0 1 0 11.4"/><path class="x" d="m16 9.5 5 5m0-5-5 5"/></svg></button>
+<script src="i18n.js"></script>
+<script src="games.js"></script>
+<script src="kit.js"></script>
+<script src="games2.js"></script>
+<script src="games3.js"></script>
+<script src="app.js"></script>
+<script src="../shell.js"></script>
+</body>
+</html>
