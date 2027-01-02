@@ -1,4 +1,4 @@
-# Tiny free games
+# qwertyCODE games
 
 **Play: https://qwertycode.github.io/games/**
 

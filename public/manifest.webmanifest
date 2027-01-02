@@ -1,7 +1,7 @@
 {
   "id": "/games/",
-  "name": "Tiny free games",
-  "short_name": "Tiny Games",
+  "name": "qwertyCODE games",
+  "short_name": "qwertyCODE",
   "description": "Small free browser games in one app",
   "lang": "en",
   "start_url": "./",
