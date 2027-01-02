@@ -76,7 +76,7 @@ try{best=+localStorage.getItem('moves2-best')||0}catch{}
 function tone(f,d,v,type='triangle',to=f,at=0){const t=ac.currentTime+at,o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(Math.max(20,to),t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d)}
 let nb;function hiss(d,v,hz,at=0){if(!nb){nb=ac.createBuffer(1,ac.sampleRate,ac.sampleRate);const b=nb.getChannelData(0);for(let i=0;i<b.length;i++)b[i]=Math.random()*2-1}
   const t=ac.currentTime+at,s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();s.buffer=nb;f.type='bandpass';f.frequency.value=hz;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);s.connect(f).connect(g).connect(ac.destination);s.start(t,Math.random()*.5,d)}
-// the sound of a move is the beat that the song was waiting for, so each has its own funny voice. at: when, from now
+// the sound of a move lands on the beat, and each has its own funny voice. at: when, from now
 function quack(at,f=330){const t=ac.currentTime+at,o=ac.createOscillator(),b=ac.createBiquadFilter(),g=ac.createGain();o.type='sawtooth';o.frequency.setValueAtTime(f,t);o.frequency.linearRampToValueAtTime(f*1.25,t+.05);o.frequency.exponentialRampToValueAtTime(f*.7,t+.2);b.type='bandpass';b.Q.value=4;b.frequency.setValueAtTime(900,t);b.frequency.linearRampToValueAtTime(1500,t+.06);b.frequency.linearRampToValueAtTime(800,t+.2);g.gain.setValueAtTime(.001,t);g.gain.linearRampToValueAtTime(1.3,t+.02);g.gain.exponentialRampToValueAtTime(.001,t+.22);o.connect(b).connect(g).connect(ac.destination);o.start(t);o.stop(t+.25)}
 const SFX={
   poke:a=>quack(a),hammer(a){tone(1100,.22,.35,'square',700,a);tone(1650,.3,.2,'sine',1600,a);hiss(.05,.7,2500,a)},
@@ -122,13 +122,12 @@ document.addEventListener('gesturestart',e=>e.preventDefault());
 $('#list').innerHTML=names.map(n=>`<li id="l-${n}"><span>${MOVES[n].pic}</span><span><b>${MOVES[n].word}</b>${MOVES[n].hint}</span><span></span></li>`).join('');
 function lit(n){SFX[n](0);const l=$('#l-'+n);l.classList.add('on');l.lastChild.textContent='✓';clearTimeout(l.tm);l.tm=setTimeout(()=>l.classList.remove('on'),900)}
 
-// ---- the game is one song: the voice calls - your move makes the sound - tuts - tuts - the next call. No move, no beat, game over
+// ---- the game is one song: the beat never stops. On it: the voice calls - your move - tuts - tuts - the next call
 function good(){
   done=true;score++;$('#score').textContent=score;
   // a bit early is fine: the sound still lands on the beat
-  const due=Math.max(0,hitAt-ac.currentTime);SFX[cur](due);
+  const now=ac.currentTime,g=unit/4,due=now<=hitAt?hitAt-now:Math.ceil((now-hitAt)/g-.25)*g-(now-hitAt);SFX[cur](Math.max(0,due));
   timers.push(setTimeout(()=>{$('#pic').classList.add('hit');$('#ring').classList.add('hit')},due*1000));
-  unit=Math.max(.34,unit*.985);
 }
 // new moves join one by one
 const pool=()=>names.slice(0,Math.min(names.length,4+Math.floor(score/3)));
@@ -141,19 +140,21 @@ function call(n,at){
   for(const e of[p,g])e.classList.remove('hit');g.style.animation='none';g.offsetWidth;g.style.animation=`close ${unit}s linear forwards`;
 }
 const kick=at=>{tone(170,.16,.8,'sine',42,at);hiss(.02,.3,3000,at)},hat=(at,v=.25)=>hiss(.035,v,8500,at),clap=at=>{hiss(.1,.5,1700,at);hiss(.06,.4,2300,at+.015)};
+const BASS=[55,0,55,82,0,55,65,0,55,0,55,98,0,82,73,65],bass=(at,f)=>{if(f)tone(f,unit*.42,.3,'sawtooth',f*.98,at)};
 function later(at,f){timers.push(setTimeout(f,Math.max(0,(at-ac.currentTime)*1000)))}
 function tick(){
   if(mode!=='play')return;
-  // step: half a beat. Eight of them make one move: CALL . (you) . tuts . tuts .
+  // step: half a beat. Eight of them make one move: CALL . YOU . tuts . tuts .
   while(mode==='play'&&clock<ac.currentTime+.1){
-    const at=Math.max(0,clock-ac.currentTime),n=step,t=clock,q=n%8;
-    if(n<8){n%2?hat(at,.4):kick(at);if(n%4===2)clap(at);later(t,()=>{if(n%2===0)$('#word').textContent=4-n/2})}
+    const n=step,q=n%8;
+    if(q===0)unit=Math.max(.34,.62*.985**score); // the tempo changes only between the moves
+    const at=Math.max(0,clock-ac.currentTime),t=clock;
+    // the same groove from the first second to the last, whatever the player does
+    if(n%2)hat(at,.4);else{kick(at);if(n%4===2)clap(at)}
+    bass(at,BASS[n%16]);
+    if(n<8)later(t,()=>{if(n%2===0)$('#word').textContent=4-n/2});
     else{
-      if(q===0){const w=pickNext();kick(at);say(w,t);later(t,()=>call(w,t))}
-      if(q===1)hat(at);
-      // q 2 is the beat of the player: the drums keep silent
-      if(q===4||q===6){kick(at);clap(at)}
-      if(q===5||q===7)hat(at,.4);
+      if(q===0){const w=pickNext();say(w,t);later(t,()=>call(w,t))}
       if(q===5)later(t,()=>{if(!done)over()}); // too late even for a slow hand
     }
     clock+=unit/2;step++;
