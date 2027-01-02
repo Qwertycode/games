@@ -35,8 +35,9 @@ body{--out:3px 0 0 var(--ink),-3px 0 0 var(--ink),0 3px 0 var(--ink),0 -3px 0 va
 nav{position:absolute;left:16px;right:16px;bottom:calc(env(safe-area-inset-bottom) + 20px);display:flex;flex-wrap:wrap;gap:10px}
 nav button{position:relative;flex:1 1 40%;height:60px;border:4px solid var(--ink);border-radius:30px;background:#8b7bea;color:#fff;font:400 20px/1 Titan,sans-serif;padding:0 10px}
 nav .main{flex-basis:100%;background:#ffd84d;color:var(--ink)}nav .wide{background:#7bdcb5;color:var(--ink)}nav button:active{transform:scale(.96)}nav.row .main{flex-basis:40%}
-#sound{margin-top:4px;padding:8px 16px;border-radius:20px;border:0;background:var(--ink);color:#fff;font-family:inherit;font-weight:700;font-size:15px;display:flex;align-items:center;gap:4px}
-#sound i{width:4px;height:6px;border-radius:2px;background:#7bdcb5}#sound span{margin-left:6px}#sound.ok i{animation:eq .31s ease-in-out infinite alternate}#sound.ok i:nth-child(2){animation-duration:.23s}#sound.ok i:nth-child(3){animation-duration:.39s}@keyframes eq{to{height:17px}}
+#snd{position:absolute;right:14px;top:calc(env(safe-area-inset-top) + 12px);width:50px;height:50px;padding:9px;border:4px solid var(--ink);border-radius:50%;background:#ffffff40;z-index:1}
+#snd svg{display:block;fill:none;stroke:#fff;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}#snd .b{fill:#fff}#snd .x,#snd.off .w{display:none}#snd.off .x{display:block}#snd.wait{animation:wait 1s ease-in-out infinite alternate}@keyframes wait{to{transform:scale(1.14);background:#ffd84d90}}
+#pick{font:400 23px/1.1 Titan,sans-serif;text-shadow:var(--out);padding:0 54px;margin-bottom:6px}
 nav.three button{flex-basis:28%;font-size:16.5px;padding:0 4px}nav.three .main{flex-basis:100%;font-size:20px}
 #train{position:absolute;right:6px;bottom:100%;width:0;height:0;pointer-events:none;color:#ffd84d}
 #train span{position:absolute;right:34px;bottom:50px;white-space:nowrap;font:400 27px/1 Hand,cursive;transform:rotate(-12deg);transform-origin:right bottom}
@@ -55,14 +56,14 @@ main:has(#ring:not([hidden])) #stage{width:min(80vw,46vh);margin-bottom:22px}
 #score.ahead{color:#ffe27a}
 main:has(#board:not([hidden]) .seat) #stage{width:min(44vw,22vh)}
 #toast{z-index:2}
-@media(max-height:620px){#stage{width:min(60vw,27vh)}#hint{font-size:16px}#list{gap:6px}#list button{height:54px;grid-template-columns:46px 1fr}#list span:first-child{width:46px;height:46px}}
+@media(max-height:620px){#stage{width:min(60vw,27vh)}#hint{font-size:16px}#list{gap:6px}#pick{font-size:19px;margin-bottom:2px}#list button{height:50px;grid-template-columns:46px 1fr}#list span:first-child{width:46px;height:46px}}
 [hidden]{display:none!important}
 </style>
 </head>
 <body>
 <div id="wipe"></div><div id="score" hidden>0</div>
-<main><div id="stage"><div id="disc"></div><div id="ring" hidden></div><div id="pic"></div><svg id="burst" viewBox="-100 -100 200 200"></svg></div><div id="word">Moves</div><div id="hint">The voice calls, your move is the next beat. Sound on, hold on tight.</div><button id="sound" hidden><i></i><i></i><i></i><span></span></button><div id="board" hidden></div><div id="list" hidden></div></main>
-<button id="pause" aria-label="Pause" hidden><svg viewBox="0 0 24 24"><path d="M7 4v16M17 4v16"/></svg></button><nav></nav><div id="toast" hidden></div>
+<main><div id="stage"><div id="disc"></div><div id="ring" hidden></div><div id="pic"></div><svg id="burst" viewBox="-100 -100 200 200"></svg></div><div id="word">Moves</div><div id="hint">The voice calls, your move is the next beat. Sound on, hold on tight.</div><div id="pick" hidden>Select a move to practise</div><div id="board" hidden></div><div id="list" hidden></div></main>
+<button id="snd"><svg viewBox="0 0 24 24"><path class="b" d="M4 9.5h3.5L12 5.5v13l-4.500-4H4z"/><path class="w" d="M15.500 9a4.500 4.500 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/><path class="x" d="M16 9.500l5 5M21 9.500l-5 5"/></svg></button><button id="pause" aria-label="Pause" hidden><svg viewBox="0 0 24 24"><path d="M7 4v16M17 4v16"/></svg></button><nav></nav><div id="toast" hidden></div>
 <script src="voice.js"></script><script src="art.js"></script>
 <script>
 'use strict';
@@ -76,7 +77,9 @@ const MOVES={
   shake:{word:'SHAKE IT',hint:'Shake it like a cocktail',bg:'#5f4bb6',see:(s,m)=>turns(s,m,6)>=5},
   flip:{word:'FLIP IT',hint:'Screen to the floor, then back',bg:'#ef8a17',see:(s,m)=>{if(s.up[2]>-.2)m.armed=true;return m.armed&&s.up[2]<-.75}},
   drink:{word:'DRINK IT',hint:'Like a glass, screen to the side, tip it up',bg:'#00798c',see:(s,m)=>{const p=s.up[1]<-.2&&Math.abs(s.up[2])<.65;if(!p){if(s.up[1]>-.1)m.armed=true;m.since=0}else if(m.armed)m.since=(m.since||0)+s.dt;return m.since>.12}},
-  key:{word:'LOCK IT',hint:'Turn it like a key in a door',bg:'#3a7d44',see:(s,m,calm)=>{const x=Math.abs(s.up[0]),k=x>.75&&s.up[1]>-.2;if(x<.55)m.armed=true;m.since=m.armed&&k?(m.since||0)+s.dt:0;return m.since>(calm?.25:.06)}},
+  // the phone lies level with its top away from the player, then rolls around its long side, either way.
+  // Turning an upright phone like a steering wheel ends in the same pose, so the level start is a must
+  key:{word:'LOCK IT',hint:'Lay it flat, top away from you, and roll it to either side like a key',bg:'#3a7d44',see:(s,m)=>{const[x,y,z]=s.up;if(Math.abs(x)<.5&&Math.abs(y)<.45&&z>.5)m.armed=true;else if(Math.abs(y)>.65)m.armed=false;m.since=m.armed&&Math.abs(x)>.75&&Math.abs(y)<.5?(m.since||0)+s.dt:0;return m.since>.05}},
   salt:{word:'SALT IT',hint:'Top edge down like a salt shaker, and shake',bg:'#6c5b7b',see:(s,m)=>{if(s.up[1]>.25&&s.up[2]>-.3)return false;return turns(s,m,5)>=4}},
   toss:{word:'TOSS IT',hint:'Toss a little and catch. Over a bed!',bg:'#c2185b',see:(s,m)=>{m.fly=s.F<3.5?(m.fly||0)+s.dt:0;return m.fly>.1}},
   beat:{word:'BEAT IT',hint:'Two quick knocks, like on a drum',bg:'#b5179e',see:(s,m)=>{if(s.A<7)m.low=true;else if(s.A>12&&m.low!==false&&!(s.t-m.hit<.1)){m.n=(m.n||0)+1;m.hit=s.t;m.low=false}return m.n>=2}},
@@ -101,14 +104,14 @@ function sample(e,sign,st,t){
 /*CORE*/
 const $=s=>document.querySelector(s),names=Object.keys(MOVES);
 const needAsk=typeof DeviceMotionEvent!=='undefined'&&typeof DeviceMotionEvent.requestPermission==='function',sign=needAsk?-1:1;
-let ac,mode='menu',mem={},cur=null,calledAt=0,done=false,score=0,best=0,unit=.62,level='normal',clock=0,step=0,timers=[],on=false;
+let ac,tap,mode='menu',mem={},cur=null,calledAt=0,done=false,score=0,best=0,unit=.62,level='normal',clock=0,step=0,timers=[],on=false;
 
 // ---- sound
-function tone(f,d,v,type='triangle',to=f,at=0){const t=ac.currentTime+at,o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(Math.max(20,to),t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d)}
+function tone(f,d,v,type='triangle',to=f,at=0){const t=ac.currentTime+at,o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(Math.max(20,to),t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(tap);o.start(t);o.stop(t+d)}
 let nb;function hiss(d,v,hz,at=0){if(!nb){nb=ac.createBuffer(1,ac.sampleRate,ac.sampleRate);const b=nb.getChannelData(0);for(let i=0;i<b.length;i++)b[i]=Math.random()*2-1}
-  const t=ac.currentTime+at,s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();s.buffer=nb;f.type='bandpass';f.frequency.value=hz;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);s.connect(f).connect(g).connect(ac.destination);s.start(t,Math.random()*.5,d)}
+  const t=ac.currentTime+at,s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();s.buffer=nb;f.type='bandpass';f.frequency.value=hz;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);s.connect(f).connect(g).connect(tap);s.start(t,Math.random()*.5,d)}
 // the sound of a move lands on the beat, and each has its own funny voice. at: when, from now
-function quack(at,f=330){const t=ac.currentTime+at,o=ac.createOscillator(),b=ac.createBiquadFilter(),g=ac.createGain();o.type='sawtooth';o.frequency.setValueAtTime(f,t);o.frequency.linearRampToValueAtTime(f*1.25,t+.05);o.frequency.exponentialRampToValueAtTime(f*.7,t+.2);b.type='bandpass';b.Q.value=4;b.frequency.setValueAtTime(900,t);b.frequency.linearRampToValueAtTime(1500,t+.06);b.frequency.linearRampToValueAtTime(800,t+.2);g.gain.setValueAtTime(.001,t);g.gain.linearRampToValueAtTime(1.3,t+.02);g.gain.exponentialRampToValueAtTime(.001,t+.22);o.connect(b).connect(g).connect(ac.destination);o.start(t);o.stop(t+.25)}
+function quack(at,f=330){const t=ac.currentTime+at,o=ac.createOscillator(),b=ac.createBiquadFilter(),g=ac.createGain();o.type='sawtooth';o.frequency.setValueAtTime(f,t);o.frequency.linearRampToValueAtTime(f*1.25,t+.05);o.frequency.exponentialRampToValueAtTime(f*.7,t+.2);b.type='bandpass';b.Q.value=4;b.frequency.setValueAtTime(900,t);b.frequency.linearRampToValueAtTime(1500,t+.06);b.frequency.linearRampToValueAtTime(800,t+.2);g.gain.setValueAtTime(.001,t);g.gain.linearRampToValueAtTime(1.3,t+.02);g.gain.exponentialRampToValueAtTime(.001,t+.22);o.connect(b).connect(g).connect(tap);o.start(t);o.stop(t+.25)}
 const SFX={
   poke:a=>quack(a),hammer(a){tone(1100,.22,.35,'square',700,a);tone(1650,.3,.2,'sine',1600,a);hiss(.05,.7,2500,a)},
   shake(a){for(let i=0;i<4;i++)hiss(.06,.7,5000+i%2*2500,a+i*.07)},flip(a){tone(260,.16,.5,'sine',950,a);tone(950,.12,.3,'sine',700,a+.16)},
@@ -118,7 +121,7 @@ const SFX={
   scratch(a){for(let i=0;i<3;i++)hiss(.08,.8,1200+i%2*900,a+i*.09);quack(a+.27,240)},freeze(a){[1568,2093,2637].forEach((f,i)=>tone(f,.4,.22,'sine',f,a+i*.05))},
   stir(a){for(let i=0;i<4;i++)tone(1900+i%2*350,.1,.2,'triangle',1900+i%2*350,a+i*.08)},pinch(a){tone(700,.1,.35,'square',1500,a);tone(1500,.06,.25,'square',900,a+.1)},tickle(a){for(let i=0;i<4;i++)quack(a+i*.1,680-i%2*130)}};
 const voice={};async function loadVoice(){for(const n of names)if(!voice[n]){const b=Uint8Array.from(atob(VOICE[n]),c=>c.charCodeAt(0)).buffer;ac.decodeAudioData(b,v=>voice[n]=v,()=>{})}}
-function say(n,at){if(!voice[n])return;const s=ac.createBufferSource(),g=ac.createGain();s.buffer=voice[n];s.playbackRate.value=Math.max(1,Math.min(1.35,voice[n].duration/(unit*.95)));g.gain.value=1.5;s.connect(g).connect(ac.destination);s.start(at)}
+function say(n,at){if(!voice[n])return;const s=ac.createBufferSource(),g=ac.createGain();s.buffer=voice[n];s.playbackRate.value=Math.max(1,Math.min(1.35,voice[n].duration/(unit*.95)));g.gain.value=1.5;s.connect(g).connect(tap);s.start(at)}
 
 // ---- sensors
 const st={};
@@ -242,8 +245,8 @@ const MENU='#5b4bc4',store=(k,v)=>{try{if(v===undefined)return JSON.parse(localS
 let friend=null,B=null,trained=!!store('moves-trained');
 function screen(art,word,hint,buttons,o={}){
   mode='menu';music(!o.quiet);$('#pause').hidden=true;bg(o.bg||MENU);document.body.style.setProperty('--u','.62s');
-  for(const i of['#list','#ring','#score','#board'])$(i).hidden=true;for(const i of['#stage','#word','#hint'])$(i).hidden=false;
-  pic(art);$('#hint').className='';$('#word').textContent=word;$('#hint').textContent=hint;$('#sound').hidden=!o.sound;soundPill();
+  for(const i of['#list','#pick','#ring','#score','#board'])$(i).hidden=true;for(const i of['#stage','#word','#hint'])$(i).hidden=false;
+  pic(art);$('#hint').className='';$('#word').textContent=word;$('#hint').textContent=hint;soundIcon();
   menu(buttons);
 }
 function menu(buttons){
@@ -254,7 +257,7 @@ function menu(buttons){
 const many=n=>n===1?'1 move':n+' moves',said=()=>MOVES[cur].word.toLowerCase();
 function home(){friend=B=null;if(location.hash)history.replaceState(null,'',location.pathname+location.search);
   screen('hello','(ab)use it','The voice calls, your move is the next beat. Hold on tight.',[['Play',()=>levels(play),'main'],['Battle',setup],['Training',practice]],{sound:true})}
-function practice(){wake().then(ok=>{if(!ok)return;trained=true;store('moves-trained',1);mode='try';cur=null;music(true);$('#pause').hidden=true;$('#list').hidden=false;bg(MENU);document.body.style.setProperty('--u','.7s');for(const i of['#stage','#word','#hint','#ring','#score','#sound','#board'])$(i).hidden=true;
+function practice(){wake().then(ok=>{if(!ok)return;trained=true;store('moves-trained',1);mode='try';cur=null;music(true);$('#pause').hidden=true;$('#list').hidden=$('#pick').hidden=false;bg(MENU);document.body.style.setProperty('--u','.7s');for(const i of['#stage','#word','#hint','#ring','#score','#board'])$(i).hidden=true;
   menu([['Play',()=>friend==null?levels(play):play(),'main'],['Home',home]]);$('nav').className='row'})}
 
 // how fast: asked at the start of a game and of a battle, a shared link brings its own
@@ -326,7 +329,7 @@ async function play(){
 // also goes on after a pause: a count of four, and a new move in place of the interrupted one
 function run(){
   music(false);ac.resume();mode='play';cur=null;done=true;unit=Math.max(SPEED[level].to,SPEED[level].from*SPEED[level].step**score);step=0;clock=ac.currentTime+.3;timers.forEach(clearTimeout);timers=[];bg(MENU);
-  $('#list').hidden=$('#sound').hidden=$('#board').hidden=true;for(const i of['#stage','#word','#hint','#ring','#score','#pause'])$(i).hidden=false;showScore();$('#ring').style.opacity=0;document.body.style.setProperty('--u',unit+'s');pic('hello');$('#hint').className='';$('#hint').textContent='Get ready';$('#word').textContent='';$('nav').hidden=true;tick();
+  $('#pick').hidden=$('#list').hidden=$('#board').hidden=true;for(const i of['#stage','#word','#hint','#ring','#score','#pause'])$(i).hidden=false;showScore();$('#ring').style.opacity=0;document.body.style.setProperty('--u',unit+'s');pic('hello');$('#hint').className='';$('#hint').textContent='Get ready';$('#word').textContent='';$('nav').hidden=true;tick();
 }
 function pause(){
   if(mode!=='play')return;timers.forEach(clearTimeout);timers=[];
@@ -337,7 +340,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){pause();mu
 const showScore=()=>{$('#score').textContent=B?`${B.players[B.turn].name}: ${score}`:friend!=null?`${score} / ${friend+1}`:score;$('#score').classList.toggle('ahead',friend!=null&&score>friend)};
 // ---- the tune of the menu. A page may make a sound only after a touch, so it starts with the first one
 function audio(){
-  if(!ac){try{navigator.audioSession.type='playback'}catch{}ac=new(window.AudioContext||window.webkitAudioContext)();loadVoice();ac.onstatechange=soundPill}
+  if(!ac){try{navigator.audioSession.type='playback'}catch{}ac=new(window.AudioContext||window.webkitAudioContext)();tap=ac.createGain();tap.gain.value=muted?0:1;tap.connect(ac.destination);loadVoice();ac.onstatechange=soundIcon}
   if(ac.state!=='running')ac.resume().catch(()=>{});
 }
 const TUNE=[392,0,523,0,659,587,523,0,440,0,523,0,587,0,0,0,392,0,523,0,659,587,523,784,698,0,587,0,523,0,0,0],LOW=[131,0,196,0,110,0,165,0,87,0,131,0,98,0,147,0];
@@ -353,8 +356,16 @@ function hum(){
   }
   tune.tm=setTimeout(hum,50);
 }
-function soundPill(){const ok=ac&&ac.state==='running';$('#sound').className=ok?'ok':'';$('#sound').lastChild.textContent=ok?'Hear the music? If not, turn it up':'Tap here to check the sound'}
-for(const t of['touchend','click'])document.addEventListener(t,audio,{passive:true});
+let muted=!!store('moves-muted');
+// a page on a phone may sound only after the first touch of any place, until then the icon waits
+function soundIcon(){const b=$('#snd');b.className=muted?'off':ac&&ac.state==='running'?'':'wait';b.setAttribute('aria-label',muted?'Turn the sound on':'Turn the sound off')}
+$('#snd').onclick=()=>{
+  // the very first touch only starts the music
+  const fresh=$('#snd').dataset.fresh;delete $('#snd').dataset.fresh;if(fresh&&!muted)return;
+  muted=!muted;store('moves-muted',muted?1:0);audio();tap.gain.setTargetAtTime(muted?0:1,ac.currentTime,.015);soundIcon();
+};
+for(const t of['pointerup','touchend','click','keydown'])document.addEventListener(t,e=>{if((!ac||ac.state!=='running')&&e.target.closest?.('#snd'))$('#snd').dataset.fresh=1;audio()},{capture:true,passive:true});
+try{audio()}catch{} // some browsers allow music at once
 async function wake(){
   audio();
   try{navigator.wakeLock?.request('screen').catch(()=>{})}catch{}
