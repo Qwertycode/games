@@ -8,6 +8,7 @@
 <meta property="og:title" content="Moves">
 <meta property="og:description" content="Shake it, drink it, toss it: do what the voice says, on the beat. Your phone is the controller.">
 <style>
+@font-face{font-family:Hand;src:url(hand.woff2) format('woff2');font-display:block}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 body{position:fixed;inset:0;font-family:ui-rounded,"SF Pro Rounded",Nunito,system-ui,sans-serif;color:#fff;background:#2b2d42;transition:background .12s}
@@ -30,8 +31,17 @@ nav button{position:relative;flex:1 1 40%;height:56px;border:0;border-radius:28p
 nav .main{flex-basis:100%;background:#fff;color:#2b2d42}nav .wide{background:#ffcf33;color:#2b2d42}nav.row .main{flex-basis:40%}
 #sound{margin-top:6px;padding:10px 18px;border-radius:22px;background:#ffcf33;color:#2b2d42;font-size:16px;font-weight:800}
 #train{position:absolute;right:6px;bottom:100%;width:0;height:0;pointer-events:none;color:#ffcf33}
-#train span{position:absolute;right:0;bottom:64px;white-space:nowrap;font:700 25px/1 "Marker Felt","Chalkboard SE","Comic Sans MS",cursive;transform:rotate(-14deg);transform-origin:right bottom}
-#train svg{position:absolute;right:22px;bottom:3px;width:42px;height:48px;fill:none;stroke:currentColor;stroke-width:4.5;stroke-linecap:round;stroke-linejoin:round;transform:scaleX(1)}
+#train span{position:absolute;right:34px;bottom:50px;white-space:nowrap;font:400 27px/1 Hand,cursive;transform:rotate(-12deg);transform-origin:right bottom}
+#train svg{position:absolute;right:4px;bottom:3px;width:52px;height:60px;fill:none;stroke:currentColor;stroke-width:4.5;stroke-linecap:round;stroke-linejoin:round;transform:scaleX(1)}
+#hint{white-space:pre-line}
+#board{width:100%;max-width:380px;display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin-top:6px}
+main:has(#board:not([hidden]) input){padding-bottom:calc(env(safe-area-inset-bottom) + 92px)}
+main:has(#ring:not([hidden])){padding-top:calc(env(safe-area-inset-top) + 90px);padding-bottom:calc(env(safe-area-inset-bottom) + 50px)}
+.seat{display:flex;align-items:center;gap:10px;min-height:46px;padding:0 16px;border-radius:16px;font-size:19px;font-weight:800;text-align:left}
+.seat span:first-child{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.seat span:nth-child(2){opacity:.75;font-size:15px}.seat span:last-child{font-size:24px}
+.seat input{flex:1;min-width:0;height:46px;border:0;outline:0;background:none;color:#fff;font:inherit;-webkit-user-select:text;user-select:text}.seat input::placeholder{color:#ffffffb0}
+.seat button{width:36px;height:46px;margin-right:-10px;border:0;background:none;color:#fff;font-size:17px}.add{height:46px;border:2px dashed #ffffff70;border-radius:16px;background:none;color:#fff;font:inherit;font-size:17px;font-weight:700}
+#board:has(.seat:nth-child(5)){gap:5px}#board:has(.seat:nth-child(5)) :is(.seat,.seat input,.seat button,.add){min-height:0;height:38px}
 #toast{position:absolute;left:16px;right:16px;top:calc(env(safe-area-inset-top) + 16px);padding:14px 18px;border-radius:18px;background:#fff;color:#2b2d42;font-weight:700;text-align:center;overflow-wrap:anywhere;-webkit-user-select:text;user-select:text}
 #score.ahead{color:#ffe27a}
 @media(max-height:620px){#pic{font-size:15vh}main{padding-bottom:calc(env(safe-area-inset-bottom) + 232px)}}
@@ -40,7 +50,7 @@ nav .main{flex-basis:100%;background:#fff;color:#2b2d42}nav .wide{background:#ff
 </head>
 <body>
 <div id="score" hidden>0</div>
-<main><div id="stage"><div id="ring" hidden></div><div id="pic">📱</div></div><div id="word">Moves</div><div id="hint">The voice calls, your move is the next beat. Sound on, hold on tight.</div><div id="sound" hidden>🔊 Turn the sound on, silent mode off</div><ul id="list" hidden></ul></main>
+<main><div id="stage"><div id="ring" hidden></div><div id="pic">📱</div></div><div id="word">Moves</div><div id="hint">The voice calls, your move is the next beat. Sound on, hold on tight.</div><div id="sound" hidden>🔊 Turn the sound on, silent mode off</div><div id="board" hidden></div><ul id="list" hidden></ul></main>
 <nav></nav><div id="toast" hidden></div>
 <script src="voice.js"></script>
 <script>
@@ -140,7 +150,7 @@ function good(){
   timers.push(setTimeout(()=>{$('#pic').classList.add('hit');$('#ring').classList.add('hit')},due*1000));
 }
 // every move comes equally often: a shuffled bag of all of them, then a new bag. Now and then one is repeated at once.
-// The order comes from the seed, so in a duel both players get the same moves
+// The order comes from the seed
 const rng=a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
 let rnd=Math.random,bag=[],next=null,hitAt=0;
 function deal(seed){rnd=rng(seed);bag=[];next=null}
@@ -179,70 +189,87 @@ function tick(){
 }
 // ---- screens
 const MENU='#2b2d42',store=(k,v)=>{try{if(v===undefined)return JSON.parse(localStorage.getItem(k));localStorage.setItem(k,JSON.stringify(v))}catch{return null}};
-let D=null,seed=0,trained=!!store('moves-trained');
+let friend=null,B=null,trained=!!store('moves-trained');
 function screen(pic,word,hint,buttons,o={}){
   mode='menu';document.body.style.background=MENU;
-  for(const i of['#list','#ring','#score'])$(i).hidden=true;for(const i of['#pic','#word','#hint'])$(i).hidden=false;
+  for(const i of['#list','#ring','#score','#board'])$(i).hidden=true;for(const i of['#pic','#word','#hint'])$(i).hidden=false;
   $('#pic').textContent=pic;$('#pic').classList.remove('hit');$('#word').textContent=word;$('#hint').textContent=hint;$('#sound').hidden=!o.sound;
   menu(buttons);
 }
 function menu(buttons){
   const n=$('nav');n.innerHTML='';n.className='';n.hidden=false;
   for(const[text,f,kind]of[...buttons].sort((a,b)=>(a[2]==='main')-(b[2]==='main')||(a[1]===practice)-(b[1]===practice))){const b=document.createElement('button');b.textContent=text;b.className=kind||'';b.onclick=f;n.append(b);
-    if(f===practice&&kind!=='plain'){const t=document.createElement('div');t.id='train';t.innerHTML='<span>train your moves</span><svg viewBox="0 0 70 80"><path d="M12 4C8 34 20 54 40 72M44 52l-3 22-22-4"/></svg>';b.append(t)}}
+    if(f===practice&&kind!=='plain'){const t=document.createElement('div');t.id='train';t.innerHTML='<span>train your moves</span><svg viewBox="0 0 70 80"><path d="M34 4C66 16 62 52 26 70M32 50L24 71l22 5"/></svg>';b.append(t)}}
 }
-const many=n=>n===1?'1 move':n+' moves',TRIES=3;
-function home(){D=null;if(location.hash)history.replaceState(null,'',location.pathname+location.search);
-  screen('📱','Moves','The voice calls, your move is the next beat. Hold on tight.',[['Play',()=>play(),'main'],['🥊 Duel',newDuel],['Try moves',practice]],{sound:true})}
-function practice(){wake().then(ok=>{if(!ok)return;trained=true;store('moves-trained',1);mode='try';mem={};$('#list').hidden=false;$('#sound').hidden=true;for(const i of['#pic','#word','#hint','#ring','#score'])$(i).hidden=true;
-  menu([[D?'Back to the duel':'Play',()=>D?duelScreen():play(),'main'],...(D?[]:[['Back',home]])]);$('nav').className='row'})}
+const many=n=>n===1?'1 move':n+' moves',said=()=>MOVES[cur].word.toLowerCase();
+function home(){friend=B=null;if(location.hash)history.replaceState(null,'',location.pathname+location.search);
+  screen('📱','Moves','The voice calls, your move is the next beat. Hold on tight.',[['Play',play,'main'],['⚔️ Battle',setup],['Try moves',practice]],{sound:true})}
+function practice(){wake().then(ok=>{if(!ok)return;trained=true;store('moves-trained',1);mode='try';mem={};$('#list').hidden=false;for(const i of['#pic','#word','#hint','#ring','#score','#sound','#board'])$(i).hidden=true;
+  menu([['Play',play,'main'],['Back',friend==null?home:dared]]);$('nav').className='row'})}
 
-// ---- duel: a link with the result and the order of the moves. #d1-<moves done>-<seed>[-<the result it answers>]
-const packD=(n,sd,was)=>`#d1-${n}-${sd.toString(36)}${was==null?'':'-'+was}`;
-const readD=h=>{const m=/^#d1-(\d{1,4})-([0-9a-z]{1,7})(?:-(\d{1,4}))?$/.exec(h||'');return m&&parseInt(m[2],36)<=0xFFFFFFFF?{target:+m[1],seed:parseInt(m[2],36),was:m[3]==null?null:+m[3]}:null};
-const saveD=()=>store('moves-duel'+(D.key||'-own'),{tries:D.tries,best:D.best});
-function newDuel(){D={target:null,was:null,seed:Math.random()*4294967296>>>0,tries:TRIES,best:-1,key:''};duelScreen()}
-function openDuel(d){D={...d,key:location.hash,tries:TRIES,best:-1,...store('moves-duel'+location.hash)};duelScreen()}
-function duelScreen(last){
-  const{target:t,was,tries,best}=D,left=tries===1?'1 try left':tries+' tries left',sec=best<0?'Start':'Try again',own=['Home',home,'plain'],go=[sec,()=>play(true),'main'],send=(x,k)=>[x,share,k];
-  const miss=last!=null?`Missed: ${MOVES[cur].word.toLowerCase()}. `:'';
-  if(t==null){
-    if(best<0)return screen('🥊','Duel',`Set a result, then send it. Your friend gets the same moves in the same order. ${TRIES} tries, the best one counts.`,[go,['Try moves',practice],own],{sound:true});
-    return screen('🥊',last??best,`${miss}Your best is ${best}. ${tries?left+'.':'Send it!'}`,[send('Send the duel','main'),...(tries?[[sec,()=>play(true)]]:[]),own]);
-  }
-  // an answer came back and the friend did not get past us
-  if(was!=null&&t<=was&&best<0)return screen('🏆','You won!',t===was?`Your friend did ${t} too, but had to do more.`:`Your friend did ${t} against your ${was}.`,[['New duel',newDuel,'main'],own]);
-  if(best<0)return screen('🥊',many(t),`${was!=null?`Your friend beat your ${was}. Hit back!`:'Your friend did that. Do more!'} Same moves, same order, ${left}.`,[go,['Try moves',practice],own],{sound:true});
-  if(best>t)return screen('🏆',`${best} : ${t}`,`You won! ${tries?left+', if you want more.':''}`,[send('Send the answer','main'),...(tries?[[sec,()=>play(true)]]:[]),own]);
-  if(tries)return screen('💥',`${last??best} : ${t}`,`${miss}You need ${t+1}. ${left}.`,[go,['Try moves',practice],own]);
-  return screen('😵',`${best} : ${t}`,'Your friend wins this one.',[send('Send the answer','main'),['New duel',newDuel],own]);
-}
+// ---- sharing: the link only says how many moves to beat. #beat-<moves>
+const readLink=h=>{const m=/^#(?:beat|d1)-(\d{1,4})\b/.exec(h||'');return m?+m[1]:null};
+function dared(){screen('📱',many(friend),'Your friend did that. Beat it!',[['Play',play,'main'],['Home',home,'plain'],['Try moves',practice]],{sound:true})}
 const pick=a=>a[Math.random()*a.length|0];
 async function share(){
-  const n=D?Math.max(0,D.best):score,line=!D||D.target==null?pick([`I did ${many(n)} in a row. With a phone. Your turn.`,`${many(n)}: shook it, drank it, tossed it and caught it. You can’t beat that.`,`I hammered, flipped and salted my phone ${n} times. Beat me.`])
-    :n>D.target?pick([`${n} against your ${D.target}. Ouch. Hit back?`,`I did ${n}. You did ${D.target}. Just saying.`]):`I only did ${n} against your ${D.target}. Fine, you win.`;
-  const text=line+'\n'+location.origin+location.pathname+packD(n,D?D.seed:seed,D&&D.target!=null?D.target:null);
+  const top=B&&table()[0],n=top?Math.max(...B.players.map(p=>p.best)):score;
+  const line=B?pick([`We had a phone battle. ${top.name} won. ${many(n)} in a row, can you do more?`,`${top.name} shook, drank and tossed the phone better than everyone: ${many(n)}. Beat that.`])
+    :friend!=null&&n>friend?pick([`${n} against your ${friend}. Ouch. Hit back?`,`I did ${n}. You did ${friend}. Just saying.`])
+    :pick([`I did ${many(n)} in a row. With a phone. Your turn.`,`${many(n)}: shook it, drank it, tossed it and caught it. Beat that.`,`I hammered, flipped and salted my phone, ${many(n)} in a row. Beat me.`]);
+  const text=line+'\n'+location.origin+location.pathname+'#beat-'+n;
   if(navigator.share)try{await navigator.share({text});return}catch(e){if(e.name==='AbortError')return}
   let ok=false;try{await navigator.clipboard.writeText(text);ok=true}catch{}
   const t=$('#toast');t.textContent=ok?'Copied. Now send it to a friend.':text;t.hidden=false;clearTimeout(share.t);share.t=setTimeout(()=>t.hidden=true,ok?2600:12000);
+}
+
+// ---- battle: one phone, players take turns, everyone gets their own moves, the most moves wins. Rounds add up
+const COLORS=['#d1495b','#00798c','#5f4bb6','#3a7d44','#b5179e','#b8641a','#2f6fd0','#6b705c'],MAXP=COLORS.length;
+let crew=(store('moves-crew')||['','']).slice(0,MAXP).map(String);if(crew.length<2)crew=['',''];
+const nameOf=(n,i)=>n.trim()||'Player '+(i+1);
+function setup(){
+  B=null;screen('⚔️','Battle','One phone, take turns. The most moves wins.',[['Home',home],['Start',()=>wake().then(ok=>{if(!ok)return;B={round:1,turn:0,players:crew.map((n,i)=>({name:nameOf(n,i),color:COLORS[i],total:0,last:0,best:0}))};store('moves-crew',crew);ready()}),'main']]);
+  $('#pic').hidden=true;$('nav').className='row';seats();
+}
+function seats(focus){
+  const b=$('#board');b.innerHTML='';b.hidden=false;
+  crew.forEach((n,i)=>{const d=document.createElement('div'),inp=document.createElement('input');d.className='seat';d.style.background=COLORS[i];
+    Object.assign(inp,{value:n,placeholder:'Player '+(i+1),maxLength:14,autocomplete:'off',spellcheck:false});inp.setAttribute('aria-label','Name of player '+(i+1));inp.enterKeyHint='done';inp.oninput=()=>crew[i]=inp.value;inp.onkeydown=e=>{if(e.key==='Enter')inp.blur()};d.append(inp);
+    if(crew.length>2){const x=document.createElement('button');x.textContent='✕';x.setAttribute('aria-label','Remove');x.onclick=()=>{crew.splice(i,1);seats()};d.append(x)}
+    b.append(d);if(focus===i)inp.focus()});
+  if(crew.length<MAXP){const a=document.createElement('button');a.className='add';a.textContent='+ Add a player';a.onclick=()=>{crew.push('');seats(crew.length-1)};b.append(a)}
+}
+const table=()=>[...B.players].sort((a,b)=>b.total-a.total);
+function ready(){const p=B.players[B.turn];screen('📲',p.name,B.round>1?`Round ${B.round}. You start.`:'You go first.',[['Quit',home,'plain'],['I’m ready',play,'main']],{sound:B.round===1});document.body.style.background=p.color;$('nav').className='row'}
+function turnOver(){
+  const p=B.players[B.turn-1],q=B.players[B.turn];
+  if(!q)return screen('💥',score,`${p.name} missed: ${said()}. That was the last one.`,[['Who won?',results,'main']]);
+  screen('💥',score,`${p.name} missed: ${said()}.\nPass the phone to ${q.name}.`,[['Quit',home,'plain'],[q.name+' is ready',play,'main']]);document.body.style.background=q.color;$('nav').className='';
+}
+function results(){
+  const t=table(),win=t.filter(p=>p.total===t[0].total);
+  screen('🏆',win.length>1?'A tie!':t[0].name+' wins!','',[['Share',share,'wide'],['New battle',setup],['One more round',()=>{B.round++;B.turn=0;ready()},'main']]);
+  const b=$('#board');b.innerHTML='';b.hidden=false;
+  $('#pic').hidden=t.length>4;
+  for(const p of t){const d=document.createElement('div');d.className='seat';d.style.background=p.color;for(const x of[(win.includes(p)?'👑 ':'')+p.name,B.round>1?`+${p.last}`:'',p.total]){const e=document.createElement('span');e.textContent=x;d.append(e)}b.append(d)}
+  tone(523,.15,.4,'square',523);tone(659,.15,.4,'square',659,.14);tone(784,.35,.4,'square',784,.28);
 }
 function over(){
   mode='over';timers.forEach(clearTimeout);timers=[];
   tone(300,.7,.5,'sawtooth',60);tone(150,.7,.4,'square',40);document.body.style.background=MENU;$('#ring').hidden=true;
   const nb=score>best;if(nb){best=score;try{localStorage.setItem('moves2-best',best)}catch{}}
-  if(D){D.best=Math.max(D.best,score);saveD()}
+  if(B){const p=B.players[B.turn++];p.last=score;p.total+=score;p.best=Math.max(p.best,score)}
   $('#pic').textContent='💥';$('#word').textContent=score;$('#hint').textContent='';$('#score').hidden=true;
   // the palm may still lie on the screen: buttons come a moment later
-  setTimeout(()=>{if(mode!=='over')return;if(D)return duelScreen(score);
-    screen(nb?'🏆':'💥',score,`Missed: ${MOVES[cur].word.toLowerCase()}. Best ${best}`,[['🥊 Challenge',share,'wide'],['Play again',()=>play(),'main'],['Try moves',practice,trained?'plain':'']])},700);
+  setTimeout(()=>{if(mode!=='over')return;if(B)return turnOver();
+    const won=friend!=null&&score>friend;
+    screen(won||nb&&friend==null?'🏆':'💥',friend!=null?`${score} : ${friend}`:score,won?'You beat your friend!':`Missed: ${said()}. `+(friend!=null?`You need ${friend+1}.`:`Best ${best}`),[['Share',share,'wide'],['Play again',play,'main'],['Try moves',practice,trained?'plain':'']])},700);
 }
-async function play(duel){
+async function play(){
   if(!await wake())return;
-  if(duel){if(!D||D.tries<1)return;D.tries--;D.best=Math.max(0,D.best);saveD();seed=D.seed}else{D=null;seed=Math.random()*4294967296>>>0}
-  deal(seed);mode='play';cur=null;done=true;score=0;unit=.62;step=0;clock=ac.currentTime+.3;timers.forEach(clearTimeout);timers=[];
-  $('#list').hidden=$('#sound').hidden=true;for(const i of['#pic','#word','#hint','#ring','#score'])$(i).hidden=false;showScore();$('#pic').textContent='📱';$('#hint').textContent='Get ready';$('nav').hidden=true;tick();
+  deal(Math.random()*4294967296>>>0);mode='play';cur=null;done=true;score=0;unit=.62;step=0;clock=ac.currentTime+.3;timers.forEach(clearTimeout);timers=[];
+  $('#list').hidden=$('#sound').hidden=$('#board').hidden=true;for(const i of['#pic','#word','#hint','#ring','#score'])$(i).hidden=false;showScore();$('#pic').textContent='📱';$('#hint').textContent='Get ready';$('nav').hidden=true;tick();
 }
-const showScore=()=>{$('#score').textContent=D&&D.target!=null?`${score} / ${D.target+1}`:score;$('#score').classList.toggle('ahead',!!D&&D.target!=null&&score>D.target)};
+const showScore=()=>{$('#score').textContent=B?`${B.players[B.turn].name}: ${score}`:friend!=null?`${score} / ${friend+1}`:score;$('#score').classList.toggle('ahead',friend!=null&&score>friend)};
 async function wake(){
   if(!ac){try{navigator.audioSession.type='playback'}catch{}ac=new(window.AudioContext||window.webkitAudioContext)()}
   ac.resume();loadVoice();
@@ -251,7 +278,7 @@ async function wake(){
   if(needAsk){let r='denied';try{r=await DeviceMotionEvent.requestPermission()}catch{}if(r!=='granted'){$('#hint').textContent='No access to motion. Close this tab, open the link again and tap Allow.';return false}}
   addEventListener('devicemotion',onMotion);return wake.ok=true;
 }
-const begin=()=>{const d=readD(location.hash);d?openDuel(d):home()};
+const begin=()=>{const n=readLink(location.hash);if(n==null)return home();B=null;friend=n;dared()};
 addEventListener('hashchange',()=>{if(mode!=='play')begin()});
 begin();
 </script>
