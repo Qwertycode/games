@@ -63,8 +63,9 @@ body[data-s=start] #start{display:flex}
 #card #stamp{position:absolute;right:-8px;top:-46px;width:auto;padding:7px 14px 5px;border:5px solid #2f8a46;outline:3px solid #fff;border-radius:12px;background:#fff;color:#2f8a46;box-shadow:none;font-size:25px;font-weight:800;line-height:1;text-align:center;text-transform:uppercase;transform:rotate(13deg)}#card #stamp.lost{border-color:#e3262f;color:#e3262f}#stamp small{display:block;font-size:15px;line-height:1.15;text-transform:none}
 /* language: two flags on the first visit, then a small flag in the corner of the title screen */
 #hud #langB svg{width:28px;height:auto;border-radius:4px}body:not([data-s=start]) #langB,body[data-s=lang] #hud{display:none}
-#lang{position:fixed;inset:0;display:none;place-content:start center;padding:calc(max(64px,12vh) + var(--t)) 16px 16px;pointer-events:none}body[data-s=lang] #lang{display:grid}
+#lang{position:fixed;inset:0;display:none;place-content:end center;padding:16px 16px calc(max(28px,5vh) + var(--b));pointer-events:none}body[data-s=lang] #lang{display:grid}
 #lang div{display:flex;gap:14px;pointer-events:auto}#lang button{display:grid;gap:8px;justify-items:center;width:min(42vw,190px);padding:12px 12px 8px;border-radius:26px;background:var(--paper);font-size:20px;font-weight:800;box-shadow:0 6px 0 var(--ink)}#lang button:active{transform:translateY(4px);box-shadow:0 2px 0 var(--ink)}#lang svg{width:100%;height:auto;border-radius:16px;display:block}
+@media(min-aspect-ratio:1/1){#lang{place-content:center end;padding:16px max(7vw,var(--r)) 16px 16px}#lang button{width:min(19vw,170px)}}
 html[lang=uk] #start h1{font-size:clamp(34px,min(11.2vw,9vh),76px);line-height:.95;-webkit-text-stroke-width:10px}html[lang=uk] #mn{font-size:20px}html[lang=uk] #mn em{font-size:12px;margin-left:6px;padding-inline:7px}
 #safe{position:fixed;visibility:hidden;pointer-events:none;padding-bottom:var(--b)}
 #live{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
