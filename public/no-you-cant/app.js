@@ -146,7 +146,7 @@
   const send = () => {
     const r = duel ? { ...duel.best, p: duel.n } : { n: streak, seed: run.seed, ids: run.ids.slice(0, streak + 1) }, line = pick(say(!duel ? r.n ? 'SEND' : 'SEND0' : r.n > r.p ? 'REPLYWIN' : r.n < r.p ? 'REPLYLOSE' : 'REPLYTIE')).replace('#', r.n).replace('@', r.p);
     const text = `${line}\n${r.n <= GOAL ? '🟢'.repeat(r.n) + (r.ids.length > r.n ? '🔴' : '') + '\n' : ''}${window.SHARE_BASE || document.querySelector('link[rel=canonical]').href}#${pack(r, IDS)}`; event(duel ? 'answer' : 'share');
-    if (navigator.share && matchMedia('(pointer: coarse)').matches) navigator.share({ text }).catch(e => { if (e.name !== 'AbortError') copy(text); }); else copy(text);
+    if (navigator.share && (!navigator.canShare || navigator.canShare({ text }))) navigator.share({ text }).catch(e => { if (e.name !== 'AbortError') copy(text); }); else copy(text);
   };
   const copy = async text => {
     let ok = false; try { await navigator.clipboard.writeText(text); ok = true; } catch { const t = document.createElement('textarea'); t.value = text; t.style.cssText = 'position:fixed;top:0;opacity:0;user-select:text;-webkit-user-select:text'; document.body.append(t); t.select(); try { ok = document.execCommand('copy'); } catch { } t.remove(); }
