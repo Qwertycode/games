@@ -25,6 +25,8 @@ A new game: a folder in `public/` with `index.html` (`data-game` set to the fold
 
 No You Can’t is in English and Ukrainian (`i18n.js`, keys are the English lines). Its mini games are in `games.js`, `games2.js` and `games3.js`. Challenge links (`duel.js`) name games by their order, so add new games only at the end.
 
+Pug Walks Human is in English and Ukrainian too (`i18n.js`): a new line or a new food needs its translation there, `npm test` checks that.
+
 `public/shell.js` counts visits with GoatCounter, without cookies, and handles full screen, install and offline.
 
-Includes [three.js](https://threejs.org) (MIT) and the [Baloo 2](https://github.com/EkType/Baloo2), [Gabarito](https://github.com/naipefoundry/gabarito) and [Rubik](https://github.com/googlefonts/rubik) fonts (SIL OFL 1.1). The GitHub and itch.io icons are from [Simple Icons](https://simpleicons.org) (CC0).
+Includes [three.js](https://threejs.org) (MIT) and the [Baloo 2](https://github.com/EkType/Baloo2), [Gabarito](https://github.com/naipefoundry/gabarito), [Nunito](https://github.com/googlefonts/nunito) and [Rubik](https://github.com/googlefonts/rubik) fonts (SIL OFL 1.1). The GitHub and itch.io icons are from [Simple Icons](https://simpleicons.org) (CC0).
