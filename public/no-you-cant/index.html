@@ -51,6 +51,8 @@ h1 span{display:inline-block}
 #hud{position:fixed;left:0;right:0;top:max(14px,env(safe-area-inset-top));display:none;flex-direction:column;align-items:center;gap:10px;pointer-events:none}
 #hud.on{display:flex}
 #dots{display:flex;gap:6px;background:rgba(0,0,0,.28);padding:7px 10px;border-radius:99px}#dots i{width:9px;height:9px;border-radius:50%;background:rgba(255,255,255,.35)}#dots i.y{background:#fff}#dots i.n{background:#ffc93c}#dots i.f,#row i.f{box-shadow:0 0 0 2px #000,0 0 0 4px #ff5c8a}#dots em{font:800 15px/9px Gabarito,sans-serif;color:#ff8fb0;padding-left:5px}
+#leave,#duelNo,.low{position:absolute;bottom:max(18px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%)}
+#sure{z-index:8}.second{margin-top:calc(var(--u)*5);border:2px solid #6b6b6b;border-radius:99px;min-height:48px;padding:.45em 1.2em .55em;font-weight:700;font-size:calc(var(--u)*5)}.second:hover{border-color:#fff}#sure h2{font-size:calc(var(--u)*12);font-weight:900;letter-spacing:-.03em;line-height:.98;margin:0;max-width:10em;text-wrap:balance}#sure p{font-size:calc(var(--u)*5.6);color:#b9b9b9;margin:1em 0 calc(var(--u)*11);max-width:17em;text-wrap:balance}
 #duel h2{max-width:9em;text-wrap:balance}#duelT{max-width:17em;text-wrap:balance}
 #nudge{position:fixed;z-index:6;top:max(10px,env(safe-area-inset-top));left:max(10px,env(safe-area-inset-left));display:none;align-items:center;min-height:52px;max-width:52px;padding:0;border-radius:26px;background:#242424;color:#fff;text-align:left;font-weight:600;font-size:16px;line-height:1.2;transition:max-width .45s cubic-bezier(.2,1.1,.4,1),transform .12s}#nudge.on{display:flex}#nudge:active{transform:scale(.97)}#nudge.open{max-width:min(calc(100vw - 86px),330px)}
 #nudge .b{position:relative;flex:none;width:52px;height:52px;display:grid;place-items:center}#nudge svg{width:24px;height:24px}#nudge .b::after{content:"1";position:absolute;top:3px;right:3px;width:19px;height:19px;border-radius:50%;background:#e0245e;font:800 12px/19px Gabarito,sans-serif;text-align:center}#nudge.open{animation:ring .5s .1s}@keyframes ring{25%{transform:rotate(-2.5deg)}60%{transform:rotate(2deg)}}
@@ -85,7 +87,7 @@ html[lang=uk] h1{font-size:calc(var(--u)*19.5);line-height:.95}html[lang=uk] #st
   <div id="win"><div id="strip"></div></div>
   <p id="ask"></p>
   <button class="go hid" id="try" data-t="let’s try"></button>
-  <button class="quiet" id="leave" hidden data-t="leave the duel"></button>
+  <button class="quiet" id="leave" hidden></button>
 </section>
 
 <section class="s" id="say"><p></p><small></small></section>
@@ -101,7 +103,7 @@ html[lang=uk] h1{font-size:calc(var(--u)*19.5);line-height:.95}html[lang=uk] #st
 <section class="s" id="duel">
   <h2></h2><div id="duelRow"></div><p id="duelT"></p><br>
   <button class="go" id="duelGo"></button>
-  <button class="quiet" id="duelNo" data-t="my own game"></button>
+  <button class="quiet" id="duelNo" data-t="give up"></button>
 </section>
 
 <section class="s" id="end">
@@ -116,6 +118,7 @@ html[lang=uk] h1{font-size:calc(var(--u)*19.5);line-height:.95}html[lang=uk] #st
   <button data-l="uk" lang="uk"><svg viewBox="0 0 60 40" aria-hidden="true"><path fill="#0057b7" d="M0 0h60v20H0z"/><path fill="#ffd700" d="M0 20h60v20H0z"/></svg>Українська</button>
 </div></section>
 
+<section class="s" id="sure" role="dialog" aria-modal="true"><h2></h2><p></p><button class="go" id="sureNo"></button><button class="quiet" id="sureYes"></button></section>
 <button id="nudge" aria-label="Share"><span class="b"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3.5M7.5 8 12 3.5 16.5 8M5 12v7.5h14V12"/></svg></span><span id="nudgeT"></span></button>
 <div id="toast" role="status"></div>
 <button class="ic" id="langB" aria-label="Language, мова"></button>
