@@ -2,33 +2,36 @@
 <html lang="en" data-game="last-car-running"><head><meta charset="utf-8">
 <title>Last Car Running</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="description" content="Eight cars, one treadmill, a row of saws. Steer through the gaps, ram your rivals and be the last one left. Free, no ads, works offline.">
+<meta name="description" content="Eight cars, one treadmill, a row of saws. Steer through the gaps, shove your rivals and be the last one left. Free, no ads, works offline.">
 <link rel="canonical" href="https://qwertycode.github.io/games/last-car-running/">
-<meta property="og:type" content="website"><meta property="og:url" content="https://qwertycode.github.io/games/last-car-running/"><meta property="og:title" content="Last Car Running"><meta property="og:description" content="Eight cars, one treadmill, a row of saws. Steer through the gaps, ram your rivals and be the last one left. Free, no ads, works offline."><meta property="og:image" content="https://qwertycode.github.io/games/last-car-running/og.png"><meta name="twitter:card" content="summary_large_image">
+<meta property="og:type" content="website"><meta property="og:url" content="https://qwertycode.github.io/games/last-car-running/"><meta property="og:title" content="Last Car Running"><meta property="og:description" content="Eight cars, one treadmill, a row of saws. Steer through the gaps, shove your rivals and be the last one left. Free, no ads, works offline."><meta property="og:image" content="https://qwertycode.github.io/games/last-car-running/og.png"><meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#14141c"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Last Car">
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-180.png">
 <style>
-html,body{margin:0;height:100%;background:#14141c;color:#fff;overflow:hidden;color-scheme:dark;font:700 16px/1.3 Inter,system-ui,"Segoe UI",sans-serif}
+html,body{margin:0;height:100%;background:#14141c;color:#fff;overflow:hidden;color-scheme:dark;font:700 16px/1.3 Inter,system-ui,"Segoe UI",sans-serif;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 /* iOS 26 gives a home screen app a viewport shorter than the screen unless the page is as tall as the screen (WebKit 301108) */
 @media (display-mode:standalone),(display-mode:fullscreen){html{min-height:min(100lvh,calc(100% + env(safe-area-inset-top,0px)))}}
 canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block;outline:none}
-#mute,#install{position:fixed;right:calc(12px + env(safe-area-inset-right,0px));bottom:calc(12px + env(safe-area-inset-bottom,0px));box-sizing:border-box;min-width:44px;height:44px;padding:0 14px;border:2px solid #fff;border-radius:22px;background:#14141c;color:#fff;font:inherit;font-size:14px;cursor:pointer}
-#install{right:auto;left:calc(12px + env(safe-area-inset-left,0px));border-color:#ffd91f;color:#ffd91f}body:not([data-s=pick]) #install,[hidden]{display:none!important}
-#mute{width:44px;padding:0;display:grid;place-items:center}#mute svg{width:24px;height:24px}#mute[aria-pressed=true] .on,#mute:not([aria-pressed=true]) .off{display:none}
+#mute,#install,#quit{position:fixed;right:calc(12px + env(safe-area-inset-right,0px));bottom:calc(12px + env(safe-area-inset-bottom,0px));box-sizing:border-box;min-width:44px;height:44px;padding:0 14px;border:2px solid #fff;border-radius:22px;background:#14141c;color:#fff;font:inherit;font-size:14px;cursor:pointer}
+#quit,#install{right:auto;left:calc(12px + env(safe-area-inset-left,0px))}#quit{display:none}body:is([data-s=count],[data-s=play],[data-s=won]) #quit{display:grid}#install{border-color:#ffd91f;color:#ffd91f}body:not([data-s=pick]) #install,[hidden]{display:none!important}
+#mute,#quit{width:44px;padding:0;place-items:center}#mute{display:grid}:is(#mute,#quit) svg{width:24px;height:24px}#mute[aria-pressed=true] .on,#mute:not([aria-pressed=true]) .off{display:none}
 /* the champion's share button: a round icon that opens into a dare, like a notification */
 #share{position:fixed;z-index:1;bottom:calc(6px + env(safe-area-inset-bottom,0px));left:calc(12px + env(safe-area-inset-left,0px));display:none;align-items:center;box-sizing:border-box;height:56px;max-width:56px;padding:0;border:2px solid #ffd91f;border-radius:28px;background:#14141c;color:#fff;font:inherit;font-size:clamp(13px,4.1vw,16px);line-height:1.2;text-align:left;overflow:hidden;cursor:pointer;animation:open .45s 1.5s cubic-bezier(.2,1.1,.4,1) forwards,ring .5s 1.6s}
 body[data-s=champ] #share{display:flex}#share:active{transform:scale(.97)}#share .b{position:relative;flex:none;width:52px;height:52px;display:grid;place-items:center;color:#ffd91f}#share svg{width:24px;height:24px}#share .b::after{content:"1";position:absolute;top:4px;right:4px;width:18px;height:18px;border-radius:50%;background:#db262b;color:#fff;font-size:12px;line-height:18px;text-align:center}
 #shareT{flex:none;width:min(calc(100vw - 136px),228px);padding-right:14px;box-sizing:border-box;text-wrap:balance}@keyframes open{to{max-width:min(calc(100vw - 80px),284px)}}@keyframes ring{25%{transform:rotate(-2.5deg)}60%{transform:rotate(2deg)}}
 @media(prefers-reduced-motion:reduce){#share{animation:none;max-width:none}}
+#ask{border:3px solid #17171f;border-radius:28px;padding:24px;width:min(320px,calc(100vw - 40px));box-sizing:border-box;background:#3a1470;color:#fff;text-align:center}#ask::backdrop{background:#0d0d13b3}#ask h2{margin:0;font-size:28px;line-height:1.1;font-weight:800;color:#ffd91f}#ask p{margin:10px 0 18px;text-wrap:balance}#ask button{display:block;width:100%;min-height:52px;margin-top:10px;border:2px solid #fff;border-radius:26px;background:none;color:#fff;font:inherit;font-size:18px;cursor:pointer}#ask #stay{border-color:#ffd91f;background:#ffd91f;color:#17171f}
 #toast{position:fixed;z-index:2;left:50%;bottom:calc(72px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);box-sizing:border-box;width:max-content;max-width:calc(100vw - 32px);padding:12px 18px;border-radius:22px;background:#fff;color:#14141c;text-align:center;overflow-wrap:anywhere;user-select:text;-webkit-user-select:text}
 #safe{position:fixed;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}
 button:focus-visible{outline:3px solid #ffd91f;outline-offset:3px}
 #say{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 </style></head><body>
-<canvas id="cv" tabindex="0" aria-label="Game. Arrow keys steer, space rams, enter starts."></canvas>
+<canvas id="cv" tabindex="0" aria-label="Game. Arrow keys steer, space pushes when the ring is full, enter starts."></canvas>
 <button id="mute" type="button" aria-label="Mute" aria-pressed="false"><svg viewBox="0 0 22 22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2 8v6h4l5 4V4L6 8Z" fill="currentColor"/><path class="on" d="M14.5 8q2 3 0 6M17.5 5.5q4 5.5 0 11"/><path class="off" d="m15 8.5 5 5M20 8.5l-5 5"/></svg></button>
 <button id="share" type="button"><span class="b"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3.5M7.5 8 12 3.5 16.5 8M5 12v7.5h14V12"/></svg></span><span id="shareT">Share</span></button>
 <div id="toast" role="status" hidden></div>
+<button id="quit" type="button" aria-label="Leave the race"><svg viewBox="0 0 22 22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="m5 5 12 12M17 5 5 17"/></svg></button>
+<dialog id="ask" aria-labelledby="askT"><h2 id="askT">Leave the race?</h2><p id="askP"></p><button id="stay" type="button">Keep racing</button><button id="leave" type="button">Leave</button><button id="hub" type="button">All games</button></dialog>
 <button id="install" type="button" hidden>Full screen</button>
 <div id="safe"></div>
 <div id="say" aria-live="polite">Pick a car. Only one survives.</div>
@@ -147,8 +150,8 @@ const racing=()=>g.cars.filter(v=>v.alive).map(v=>v.i);
 try{best=+localStorage.getItem('lastcar-streak')||0}catch{}
 const hot=self.claude?.hot;hot?.snapshot?.(()=>({level,champ,mine}));
 function fresh(){if(screen==='lost'&&g.over===null)crownTo(pick(racing()));rings=[];g=new World(H,level,-1);g.top=OY/S;screen='pick';parts=[];note=null;slow=1}
-function boot(d){level=d?.level|0;if(d?.champ>=0){champ=d.champ;mine=!!d.mine}else lastChamp();fit();fresh();self.game={get g(){return g},get screen(){return screen},get level(){return level}};let last=performance.now();requestAnimationFrame(function loop(n){let e=Math.min(.05,(n-last)/1000);last=n;tick(e);paint();requestAnimationFrame(loop)})}
-let acc=0;
+function boot(d){level=d?.level|0;if(d?.champ>=0){champ=d.champ;mine=!!d.mine}else lastChamp();fit();fresh();self.game={get g(){return g},get screen(){return screen},get level(){return level}};let last=performance.now();requestAnimationFrame(function loop(n){let e=Math.min(.05,(n-last)/1000);last=n;if(!paused)tick(e);paint();requestAnimationFrame(loop)})}
+let acc=0,paused=false;
 function tick(e){clock+=e;if(screen==='count')countdown(e);shake*=Math.exp(-7*e);slow+=(1-slow)*Math.min(1,e*2.2);acc+=e*slow;while(acc>1/120){acc-=1/120;keys(1/120);g.step(1/120)}
   for(const v of g.ev){const[k,a,b,p]=v;
     if(k==='die'){shake=quiet?0:.32;for(let q=0;q<34;q++){const an=rnd(.1,3.04),s=rnd(3,13);parts.push({x:a,y:g.SAW,vx:Math.cos(an)*s,vy:-Math.sin(an)*s,z:rnd(.08,.24),t:rnd(.6,1.1),col:q%3?CARS[b][1]:'#ffd94d'})}snd('crunch');note={s:CARS[b][0]+' OUT',col:CARS[b][1],t:.9};if(g.over===null)save('lastcar-racing',{in:racing(),me:g.me});
@@ -163,7 +166,7 @@ function tick(e){clock+=e;if(screen==='count')countdown(e);shake*=Math.exp(-7*e)
     else if(k==='bump'){if(!quiet)shake=Math.max(shake,p*.012);snd('bump',p);for(let q=0;q<6;q++)parts.push({x:a,y:b,vx:rnd(-5,5),vy:rnd(-5,5),z:.1,t:.25,col:'#fff7b0'})}
     else if(k==='boom'){if(!quiet)shake=Math.max(shake,.22);snd('boom');for(let q=0;q<30;q++){const an=rnd(0,TAU),s=rnd(3,12);parts.push({x:a,y:b,vx:Math.cos(an)*s,vy:Math.sin(an)*s,z:rnd(.12,.34),t:rnd(.3,.7),col:pick(['#ffd94d','#ff801a','#ff4a4a','#fff'])})}}
     else if(k==='slow'){if(screen==='play')note={s:'SLOW BELT',col:'#40ccd9',t:1.1};snd('slow')}
-    else if(k==='knock')snd('bump',p*.5);else if(k==='ram'&&a===g.me)snd('ram')}
+    else if(k==='knock')snd('bump',p*.5)}
   g.ev=[];for(const p of parts){p.t-=e;p.x+=p.vx*e;p.y+=p.vy*e;p.vy+=20*e}parts=parts.filter(p=>p.t>0);for(const q of rings)q.t+=e;rings=rings.filter(q=>q.t<.5);if(note&&(note.t-=e)<0)note=null}
 const mood=v=>v.hurt>0?'ouch':v.y>g.SAW-2.3?'fear':v.ram>0?'mad':v.smug>0||(g.over!==null&&v.i===champ)?'smug':v.vy<-1.5?'mad':'calm';
 const roundName=()=>level<GOAL?`ROUND ${level+1} of ${GOAL}`:`ENDLESS ${level+1}`;
@@ -200,7 +203,7 @@ function paint(){if(document.body.dataset.s!==screen)document.body.dataset.s=scr
   for(const p of parts){c.save();c.translate(X(p.x),p.y*S);c.rotate(p.t*13);c.fillStyle=p.col;const z=p.z*S*Math.min(1,p.t*3);c.fillRect(-z/2,-z/2,z,z);c.restore()}
   const top=screen==='pick'?Math.max(...wins):0;rr(.5*S,(top?.38:.5)*S,9.8*S,(top?1.68:1.3)*S,.65*S);c.fillStyle='#14141cd9';c.fill();for(let i=0;i<8;i++){const x=X(1.2+i*1.2),y=(top?.95:1.15)*S,o=g.cars[i].alive;if(top){const n=String(wins[i]),f=n.length*.13*S;crown(x-f-.04*S,1.85*S,.56*S);txt(n,x+.2*S,1.73*S,.42*S,wins[i]===top?'#ffd91f':'#fff')}c.globalAlpha=o?1:.22;body(i,x,y,0,.58*S);face(x,y,'calm',.58*S,0,i);c.globalAlpha=1;if(!o){c.strokeStyle='#ff383d';c.lineWidth=.13*S;c.lineCap='round';c.beginPath();c.moveTo(x-.3*S,y-.3*S);c.lineTo(x+.3*S,y+.3*S);c.moveTo(x+.3*S,y-.3*S);c.lineTo(x-.3*S,y+.3*S);c.stroke()}else if(i===g.me){c.beginPath();c.arc(x,y,.58*S,0,TAU);c.strokeStyle='#fff';c.lineWidth=.07*S;c.stroke()}}
   const mx=X(W/2),since=clock-endT;
-  if(screen==='pick'){txt(kept()?'TAP TO GO':'PICK A CAR',mx,3.2*S,1.45*S,'#ffd91f');if(life){heart(mx-3.75*S,4.43*S,.62*S);txt('second life this run',mx+.35*S,4.45*S,.72*S,'#ff9db5')}else txt(champ<0?'only 1 survives':kept()?`you stay ${CARS[champ][0]}`:taken(champ)?`${CARS[champ][0]} won, pick another`:`${CARS[champ][0]} won the last race`,mx,4.45*S,.72*S);txt('drag to steer, tap to ram',mx,(H*.5+(H<17.8?1.45:-1.75))*S,.58*S);if(level<GOAL)pips(5.55*S,level);txt(roundName()+(best?`   best ${best}`:''),mx,6.45*S,.56*S,'#ffd91f')}
+  if(screen==='pick'){txt(kept()?'TAP TO GO':'PICK A CAR',mx,3.2*S,1.45*S,'#ffd91f');if(life){heart(mx-3.75*S,4.43*S,.62*S);txt('second life this run',mx+.35*S,4.45*S,.72*S,'#ff9db5')}else txt(champ<0?'only 1 survives':kept()?`you stay ${CARS[champ][0]}`:taken(champ)?`${CARS[champ][0]} won, pick another`:`${CARS[champ][0]} won the last race`,mx,4.45*S,.72*S);txt('drag to steer',mx,(H*.5+(H<17.8?1.45:-1.75))*S,.58*S);if(level<GOAL)pips(5.55*S,level);txt(roundName()+(best?`   best ${best}`:''),mx,6.45*S,.56*S,'#ffd91f')}
   else if(screen==='count'){txt(roundName(),mx,3.2*S,1.05*S,'#ffd91f');if(beat<4){const q=1-(countT-(beat-1)*BEAT)/BEAT;txt(beat,mx,H*.335*S,(2.7+(quiet?0:.9*(1-Math.min(1,q*4))))*S,'#fff',.1)}}
   else if(screen==='play'&&note)txt(note.s,mx,3.3*S,(1.05+.4*Math.max(0,note.t-.75))*S,note.col);
   else if(screen==='lost'){const y=H*.3*S;
@@ -209,33 +212,48 @@ function paint(){if(document.body.dataset.s!==screen)document.body.dataset.s=scr
     else{txt(`you: #${place} of 8, tap to skip`,mx,2.55*S,.58*S);if(note)txt(note.s,mx,3.9*S,(1.05+.4*Math.max(0,note.t-.75))*S,note.col)}}
   else if(screen==='won'){txt('YOU SURVIVED',mx,H*.3*S,1.3*S,CARS[g.me][1]);txt(level<GOAL?`${level} of ${GOAL}`:`${level} wins in a row`,mx,H*.3*S+1.4*S,.9*S);if(level<GOAL)pips(H*.3*S+2.4*S,level);if(since>.45)txt(`tap: start round ${level+1}`,mx,H*.3*S+3.5*S,.66*S,'#ffd91f')}
   else if(screen==='champ')party()
-  if(screen==='play'){const v=g.cars[g.me],k=1-clamp(v.cool/1.5,0,1);const by=sy+1.63*S,bh=.6*S;c.save();rr(3.7*S,by,3.4*S,bh,bh/2);c.fillStyle='#3a3c47';c.fill();c.clip();c.fillStyle=k===1?'#ffd91f':'#8a8d99';c.fillRect(3.7*S,by,3.4*S*k,bh);c.restore();c.font=`800 ${.42*S}px Inter,system-ui,"Segoe UI",sans-serif`;c.fillStyle=INK;c.fillText('TAP TO RAM',mx,by+bh*.54);if(v.life)heart(3.1*S,by+bh/2,.6*S)}
+  if(screen==='play'&&g.cars[g.me].life)heart(mx,sy+1.92*S,.6*S)
   c.restore()}
 
 // ------------------------------------------------------------ input
 const mayLeave=()=>screen==='lost'?(g.over===null?clock-endT>WATCH:clock-doneT>.45&&clock-endT>.9):clock-endT>(screen==='champ'?1.8:.45);
-let drag=null;const held={},wx=e=>(e.clientX-OX)/S,wy=e=>(e.clientY-OY)/S;
-cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);audio();
+// only a full ring does something on a tap; plain ramming is left to the rivals
+const shove=()=>{const v=g.cars[g.me];if(v.ready)g.ram(v)};
+let drag=null,calm=false;const held={},wx=e=>(e.clientX-OX)/S,wy=e=>(e.clientY-OY)/S;
+cv.addEventListener('pointerdown',e=>{calm=screen!=='pick'||!document.fullscreenEnabled;cv.setPointerCapture(e.pointerId);audio();
   if(screen==='pick'&&kept())begin(champ);
   else if(screen==='pick'){let b=null,m=1.7;for(const v of g.cars){const d=Math.hypot(v.x-wx(e),v.y-wy(e));if(d<m){m=d;b=v}}if(!b)return;if(taken(b.i)){b.hurt=.4;snd('bump',3);return}begin(b.i)}
   else if(screen!=='play'&&screen!=='count'){if(!mayLeave())return;fresh();if(!kept())return;begin(champ)}
   const v=g.cars[g.me];drag={x:e.clientX,y:e.clientY,cx:e.clientX,cy:e.clientY,tx:v.x,ty:v.y,t:clock,m:0,first:g.t<.05}});
 cv.addEventListener('pointermove',e=>{if(!drag)return;drag.cx=e.clientX;drag.cy=e.clientY;if(screen!=='play')return;const dx=(e.clientX-drag.x)/S,dy=(e.clientY-drag.y)/S;drag.m=Math.max(drag.m,Math.hypot(dx,dy));g.tx=clamp(drag.tx+dx*1.25,R,W-R);g.ty=clamp(drag.ty+dy*1.25,3.2,g.SAW-1)});
-const up=()=>{if(drag&&!drag.first&&screen==='play'&&drag.m<.25&&clock-drag.t<.25)g.ram(g.cars[g.me]);drag=null};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',()=>drag=null);
+const up=()=>{if(drag&&!drag.first&&screen==='play'&&drag.m<.25&&clock-drag.t<.25)shove();drag=null};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',()=>drag=null);
+// many quick taps or a held finger make iOS show its text magnifier. Android needs the click of the first tap for full screen, see shell.js
+cv.addEventListener('touchstart',e=>{if(calm)e.preventDefault()},{passive:false});cv.addEventListener('touchend',()=>audio());
 const BEAT=.75;let countT=0,beat=4;
 function begin(i){g.me=i;screen='count';countT=3*BEAT+.2;beat=4;say.textContent=`${roundName()}. You are ${CARS[i][0]}. 3, 2, 1.`}
 function countdown(e){countT-=e;const n=Math.ceil(countT/BEAT);if(countT<=0)go(g.me);else if(n<beat&&n<=3){beat=n;snd('beep')}}
 function go(i){g.start(i);g.cars[i].life=life;if(taken(champ))g.cars[champ].life=1;save('lastcar-racing',{in:racing(),me:g.me});screen='play';note={s:'GO!',col:'#ffd91f',t:.8};snd('go');if(drag){const v=g.cars[i];Object.assign(drag,{x:drag.cx,y:drag.cy,tx:v.x,ty:v.y,m:0})}say.textContent=`${CARS[i][0]} it is. Go.`}
-addEventListener('keydown',e=>{const k=e.key;if(e.target.tagName==='BUTTON'&&/^ $|^Enter$/.test(k))return;if(/^Arrow|^ $|^Enter$/.test(k))e.preventDefault();held[k.toLowerCase()]=1;if((k==='Enter'||k===' ')&&!e.repeat){audio();if(screen==='pick')begin(champ>=0&&!taken(champ)?champ:pick([0,1,2,3,4,5,6,7].filter(i=>!taken(i))));else if(screen==='play')g.ram(g.cars[g.me]);else if(screen!=='count'&&mayLeave()){fresh();if(kept())begin(champ)}}});
+addEventListener('keydown',e=>{const k=e.key;if(paused)return;if(k==='Escape'&&!e.repeat&&/count|play|won/.test(screen)){e.preventDefault();askQuit();return}if(e.target.tagName==='BUTTON'&&/^ $|^Enter$/.test(k))return;if(/^Arrow|^ $|^Enter$/.test(k))e.preventDefault();held[k.toLowerCase()]=1;if((k==='Enter'||k===' ')&&!e.repeat){audio();if(screen==='pick')begin(champ>=0&&!taken(champ)?champ:pick([0,1,2,3,4,5,6,7].filter(i=>!taken(i))));else if(screen==='play')shove();else if(screen!=='count'&&mayLeave()){fresh();if(kept())begin(champ)}}});
 addEventListener('keyup',e=>held[e.key.toLowerCase()]=0);
 function keys(dt){if(screen!=='play')return;const x=(held.arrowright||held.d?1:0)-(held.arrowleft||held.a?1:0),y=(held.arrowdown||held.s?1:0)-(held.arrowup||held.w?1:0);if(x)g.tx=clamp(g.tx+x*10*dt,R,W-R);if(y)g.ty=clamp(g.ty+y*8*dt,3.2,g.SAW-1)}
 addEventListener('resize',()=>{fit();if(screen==='pick')fresh();else{g.H=H;g.SAW=H-2.7;g.top=OY/S}});
+
+// ------------------------------------------------------------ leaving in the middle: pause, ask, then it counts as a lost race
+const ask=document.getElementById('ask'),inst=document.getElementById('install'),hubB=document.getElementById('hub');
+function askQuit(){if(paused)return;paused=true;drag=null;for(const k in held)held[k]=0;document.getElementById('askP').textContent=level?`Your ${level} ${level>1?'wins':'win'} in a row will be gone.`:'The others will race on without you.';
+  hubB.hidden=inst.hidden||inst.textContent!=='All games';ask.showModal()} // shell.js turns this button into the way back to the launcher
+ask.onclose=()=>{paused=false;if(screen==='play')slow=.15}; // a slow start, to find the car again
+ask.onclick=e=>{if(e.target===ask)ask.close()};
+document.getElementById('quit').onclick=askQuit;document.getElementById('stay').onclick=()=>ask.close();
+function leave(){if(screen==='play')crownTo(pick(racing().filter(i=>i!==g.me)));
+  if(level||screen==='play'){run=level;earned=run>sess;if(earned)sess=run;life=earned?1:0}level=0;fresh();ask.close();say.textContent='Pick a car. Only one survives.'}
+document.getElementById('leave').onclick=leave;hubB.onclick=()=>{leave();inst.click()};
 
 // ------------------------------------------------------------ sound: short and few, easy to swap for recorded files
 let ac,muted=false;const mb=document.getElementById('mute');mb.onclick=()=>{muted=!muted;mb.setAttribute('aria-pressed',muted)};
 function audio(){try{ac??=new AudioContext();ac.resume().catch(()=>{})}catch{}}
 function snd(k,p=5){if(!ac||muted||ac.state!=='running')return;const t=ac.currentTime,o=(f0,f1,d,v,type='sine',at=0)=>{const q=ac.createOscillator(),a=ac.createGain();q.type=type;q.frequency.setValueAtTime(f0,t+at);q.frequency.exponentialRampToValueAtTime(f1,t+at+d);a.gain.setValueAtTime(v,t+at);a.gain.exponentialRampToValueAtTime(.001,t+at+d);q.connect(a).connect(ac.destination);q.start(t+at);q.stop(t+at+d)};
-  if(k==='bump')o(180+p*14,70,.12,Math.min(.3,.05*p));else if(k==='boom'){o(150,34,.4,.4,'triangle');o(900,60,.14,.12,'square')}else if(k==='slow')o(420,170,.4,.14,'triangle');else if(k==='ram')o(140,420,.16,.18,'triangle');else if(k==='beep')o(740,735,.14,.24,'triangle');else if(k==='go')o(1110,1105,.6,.28,'triangle');else if(k==='charged'){o(660,670,.1,.12,'triangle');o(990,1000,.16,.12,'triangle',.09)}else if(k==='push'){o(520,70,.35,.32,'triangle');o(200,50,.3,.25)}else if(k==='revive')[392,523,784].forEach((f,i)=>o(f,f*1.02,.18,.16,'triangle',i*.08));else if(k==='champ')[523,523,523,698,880,784,698,880,1047].forEach((f,i)=>{const at=[0,.12,.24,.36,.6,.8,.95,1.1,1.3][i];o(f,f*.995,i>7?.7:.2,.17,'triangle',at);o(f/2,f/2,i>7?.7:.18,.1,'sine',at)});else if(k==='win')[523,659,784,1047].forEach((f,i)=>o(f,f*.99,.2,.16,'triangle',i*.09));
+  if(k==='bump')o(180+p*14,70,.12,Math.min(.3,.05*p));else if(k==='boom'){o(150,34,.4,.4,'triangle');o(900,60,.14,.12,'square')}else if(k==='slow')o(420,170,.4,.14,'triangle');else if(k==='beep')o(740,735,.14,.24,'triangle');else if(k==='go')o(1110,1105,.6,.28,'triangle');else if(k==='charged'){o(660,670,.1,.12,'triangle');o(990,1000,.16,.12,'triangle',.09)}else if(k==='push'){o(520,70,.35,.32,'triangle');o(200,50,.3,.25)}else if(k==='revive')[392,523,784].forEach((f,i)=>o(f,f*1.02,.18,.16,'triangle',i*.08));else if(k==='champ')[523,523,523,698,880,784,698,880,1047].forEach((f,i)=>{const at=[0,.12,.24,.36,.6,.8,.95,1.1,1.3][i];o(f,f*.995,i>7?.7:.2,.17,'triangle',at);o(f/2,f/2,i>7?.7:.18,.1,'sine',at)});else if(k==='win')[523,659,784,1047].forEach((f,i)=>o(f,f*.99,.2,.16,'triangle',i*.09));
   else if(k==='crunch'){const n=ac.createBufferSource(),b=ac.createBuffer(1,ac.sampleRate*.4,ac.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.exp(-i/ac.sampleRate*9)*(Math.sin(i*.004)>0?1:.35);n.buffer=b;const f=ac.createBiquadFilter(),a=ac.createGain();f.type='lowpass';f.frequency.value=1600;a.gain.value=.4;n.connect(f).connect(a).connect(ac.destination);n.start()}}
 // ------------------------------------------------------------ share: only for the champion
 const DARES=['You\u2019re the champ! Dare a friend to beat that.','Nobody will believe you. Send proof!','Got a friend who drives worse? Dare them.'];
@@ -245,7 +263,7 @@ const sb=document.getElementById('share'),toast=document.getElementById('toast')
 function dare(){document.getElementById('shareT').textContent=pick(DARES)}
 async function copy(text){let ok=false;try{await navigator.clipboard.writeText(text);ok=true}catch{const t=document.createElement('textarea');t.value=text;t.style.cssText='position:fixed;top:0;opacity:0';document.body.append(t);t.select();try{ok=document.execCommand('copy')}catch{}t.remove()}
   toast.textContent=ok?'Copied. Now send it to a friend.':text;toast.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>toast.hidden=true,ok?2600:15000)}
-sb.onclick=()=>{const text=`${pick(BRAGS)}\n\u{1F451}${'\u{1F7E1}'.repeat(GOAL)}\n${LINK}`;self.goatcounter?.count?.({path:'last-car-running-share',title:'Last Car Running: share',event:true});
+sb.onclick=()=>{const text=`${pick(BRAGS)}\n${LINK}`;self.goatcounter?.count?.({path:'last-car-running-share',title:'Last Car Running: share',event:true});
   if(navigator.share&&(!navigator.canShare||navigator.canShare({text})))navigator.share({text}).catch(e=>{if(e.name!=='AbortError')copy(text)});else copy(text)};
 hot?.ready?hot.ready(boot):boot(hot?.data);
 }
