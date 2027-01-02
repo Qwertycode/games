@@ -34,7 +34,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
   <label>Bounce<input type="range" id="t-spring" min="0.5" max="1" step="0.05"><output></output></label>
   <label>Power<input type="range" id="t-power" min="0.5" max="4" step="0.25"><output></output></label>
   <label>Gravity<input type="range" id="t-g" min="3" max="12" step="0.5"><output></output></label>
-  <label>Move<input type="range" id="t-move" min="0" max="3" step="0.2"><output></output></label>
+  <label>Move<input type="range" id="t-move" min="0" max="10" step="0.5"><output></output></label>
   <label>Calm<input type="range" id="t-calm" min="0" max="40" step="2"><output></output></label>
   <p id="info"></p>
 </div>
@@ -45,7 +45,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 // The phone is the racket: level only when the phone really lies flat. Everything is counted from it: x right, y to the top of the screen, z out of the screen.
 // Seen from a moving phone, a free ball is pushed by exactly what the sensor feels, with the opposite sign. So the signal drives the ball
 // directly: nobody guesses where the phone is, and the racket cannot creep away from the hand.
-const DEF={spring:.95,power:2,g:8,move:1,calm:18},GOOD=.1,TOP=.5,LOST=-.3,SERVE=2.2;
+const DEF={spring:.95,power:2,g:8,move:3,calm:18},GOOD=.1,TOP=.5,LOST=-.3,SERVE=2.2,GRIP=.95;
 class Sim{
   constructor(cfg){this.cfg=cfg;this.R=.16;this.r=.026;this.on={};this.up=[0,0,1];this.acc=[0,0,0];this.reset()}
   reset(){this.st='ready';this.p=[0,0,0];this.v=[0,0,0];this.score=0;this.t=0;this.rest=true;this.restT=0;this.counted=true;this.hitT=-1;this.swingT=-9}
@@ -81,12 +81,11 @@ class Sim{
     for(const i of[0,1,2])v[i]+=f[i]*dt;
     // never higher than TOP: the ball stays in sight and comes back soon
     const top=Math.sqrt(2*cfg.g*Math.max(.0001,TOP-p[2]));if(v[2]>top)v[2]=top;
-    v[0]*=1-.3*dt;v[1]*=1-.3*dt;
-    for(const i of[0,1,2])p[i]+=v[i]*dt;
+        for(const i of[0,1,2])p[i]+=v[i]*dt;
     if(was>-.03&&p[2]<0&&v[2]<0&&this.off<this.R+this.r*.6){
       const out=-v[2]*cfg.spring;p[2]=0;
-      // soft rubber grips the ball and sends it a little towards the middle
-      v[0]=v[0]*.75-p[0]*.5;v[1]=v[1]*.75-p[1]*.5;
+      // the racket does not drag the ball along: slide the phone away and the ball stays where it was in the room
+      v[0]*=GRIP;v[1]*=GRIP;
       if(out<.3){this.rest=true;this.restT=0;v[2]=0;return}
       v[2]=out;if(out>.8||this.t-this.hitT>.15)this.on.hit?.(out);
       if(this.t-this.hitT>.15){this.hitT=this.t;this.counted=false}
@@ -98,16 +97,19 @@ class Sim{
 }
 // Sorts the raw signal into "where the sky is" and "how the hand pushes"
 class Motion{
-  constructor(sign){this.sign=sign;this.up=null;this.a=[0,0,0];this.v=[0,0,0];this.last=0;this.flip=0;this.hz=0}
+  constructor(sign){this.sign=sign;this.up=null;this.a=[0,0,0];this.v=[0,0,0];this.b=[0,0];this.last=0;this.flip=0;this.hz=0}
   feed(a,f,t){
     const s=this.sign,dt=this.last?Math.min(.05,Math.max(.001,t-this.last)):.016;this.last=t;this.hz+=(1/dt-this.hz)*.03;
     const F=[f.x*s,f.y*s,f.z*s];let A,U;
     if(a&&a.x!=null){A=[a.x*s,a.y*s,a.z*s];U=F.map((v,i)=>v-A[i])}
     else{const k=this.up?1-Math.exp(-dt/.35):1,o=this.up?this.up.map(v=>v*9.81):F;U=F.map((v,i)=>o[i]+(v-o[i])*k);A=F.map((v,i)=>v-U[i])}
+    // a sensor lies a little sideways even on a table: learn that while nothing moves, slowly during the game
+    for(const i of[0,1]){const d=A[i]-this.b[i];if(Math.abs(d)<.3)this.b[i]+=d*(1-Math.exp(-dt/this.learn));A[i]-=this.b[i]}
     const l=Math.hypot(...U)||1;this.up=U.map(v=>v/l);this.a=A;this.v=this.v.map((v,i)=>(v+A[i]*dt)*Math.exp(-dt/.3));
     // face up must read as face up: if a browser counts the axes the other way, turn them over
     this.flip=this.up[2]<-.7?this.flip+dt:0;if(this.flip>1){this.sign*=-1;this.flip=0}
   }
+  learn=.4;
   get flat(){return !!this.up&&this.up[2]>.85}
   turn(v,angle){const c=Math.cos(angle),s=Math.sin(angle);return[v[0]*c-v[1]*s,v[0]*s+v[1]*c,v[2]]}
 }
@@ -115,11 +117,11 @@ class Motion{
 
 const $=s=>document.querySelector(s),c=$('#c'),q=c.getContext('2d');
 const store={get(k,d){try{return JSON.parse(localStorage.getItem('racket-'+k))??d}catch{return d}},set(k,v){try{localStorage.setItem('racket-'+k,JSON.stringify(v))}catch{}}};
-const cfg={...DEF,...store.get('cfg5',{})};
+const cfg={...DEF,...store.get('cfg8',{})};
 const sim=new Sim(cfg);
 const needAsk=typeof DeviceMotionEvent!=='undefined'&&typeof DeviceMotionEvent.requestPermission==='function';
 const mo=new Motion(needAsk?-1:1);
-let mode='start',best=store.get('best7',0),lostAt=0,events=0,newBest=false,mouse=null;
+let mode='start',best=store.get('best8',0),lostAt=0,events=0,newBest=false,mouse=null;
 
 // ---- text
 const say=(a,b='')=>{const m=$('#msg');if(m.a===a&&m.b===b)return;m.a=a;m.b=b;m.children[0].textContent=a;m.children[1].textContent=b};
@@ -135,7 +137,7 @@ sim.on={
   hit(v){const k=Math.min(1,v/3);sound(420+k*380,.07+.05*k,.12+.35*k);tick();squash=.4+.6*k;waves.push({x:sim.p[0],y:sim.p[1],t:0,k});if(waves.length>4)waves.shift();sound(150+k*60,.16,.1+.15*k,'sine',300+k*120)},
   score(){showScore();if(sim.score%10===0){sound(880,.12,.2,'sine',1320)}},
   grass(){sound(150,.1,.2,'sine',70)},
-  lose(){mode='over';lostAt=performance.now();newBest=sim.score>best;if(newBest){best=sim.score;store.set('best7',best)}sound(330,.35,.18,'triangle',120)}
+  lose(){mode='over';lostAt=performance.now();newBest=sim.score>best;if(newBest){best=sim.score;store.set('best8',best)}sound(330,.35,.18,'triangle',120)}
 };
 
 // ---- sensors
@@ -147,6 +149,7 @@ function onMotion(e){
 }
 function feel(){
   if(mode==='start')return;
+  mo.learn=mode==='ready'&&sim.rest?.4:4;
   const a=turn(),v=mo.turn(mo.v,a),up=mo.turn(mo.up,a);
   if(mode==='ready'&&!mo.flat)sim.feel(up,[0,0,0]);else sim.feel(up,mo.turn(mo.a,a),v[2]);
   for(const i of[0,1,2])hand[i]=v[i];
@@ -178,7 +181,7 @@ addEventListener('pointermove',e=>{if(mouse){const m=Math.min(innerWidth,innerHe
 for(const t of['touchmove','gesturestart','dblclick'])document.addEventListener(t,e=>{if(!e.target.closest?.('#tune'))e.preventDefault()},{passive:false});
 
 $('#gear').onclick=()=>{$('#tune').hidden=!$('#tune').hidden};
-for(const k of['spring','power','g','move','calm']){const i=$('#t-'+k),o=i.nextElementSibling;i.value=cfg[k];o.textContent=cfg[k];i.oninput=()=>{cfg[k]=+i.value;o.textContent=i.value;store.set('cfg5',cfg)}}
+for(const k of['spring','power','g','move','calm']){const i=$('#t-'+k),o=i.nextElementSibling;i.value=cfg[k];o.textContent=cfg[k];i.oninput=()=>{cfg[k]=+i.value;o.textContent=i.value;store.set('cfg8',cfg)}}
 
 // ---- picture: the racket lies in the plane of the screen. A person looks at a flat phone from behind and above, at about 45 degrees,
 // so a ball that rises over the phone is seen closer to the top edge of the screen: up in the air is up on the screen
