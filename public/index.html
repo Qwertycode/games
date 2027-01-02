@@ -1,23 +1,23 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8">
-<title>Tiny free games</title>
+<title>qwertyCODE games</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="description" content="Small free browser games. No ads, no sign-up, full screen on your phone, and they work offline.">
 <link rel="canonical" href="https://qwertycode.github.io/games/">
-<meta property="og:title" content="Tiny free games"><meta property="og:description" content="Small free browser games. No ads, no sign-up, they work offline."><meta property="og:image" content="https://qwertycode.github.io/games/og.png"><meta name="twitter:card" content="summary_large_image">
-<meta name="theme-color" content="#2f9fd8"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Tiny Games">
+<meta property="og:title" content="qwertyCODE games"><meta property="og:description" content="Small free browser games. No ads, no sign-up, they work offline."><meta property="og:image" content="https://qwertycode.github.io/games/og.png"><meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#2f9fd8"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="qwertyCODE">
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-180.png">
 <style>
 @font-face{font-family:'Baloo 2';font-weight:700;font-display:swap;src:url(wobbly-penguin/baloo-2-latin-700-normal.woff2) format('woff2')}
 @font-face{font-family:'Baloo 2';font-weight:800;font-display:swap;src:url(wobbly-penguin/baloo-2-latin-800-normal.woff2) format('woff2')}
 *{box-sizing:border-box}html{background:#8fd6ea}
 body{margin:0;min-height:100vh;color:#1b2340;font:700 18px/1.35 "Baloo 2",ui-rounded,system-ui,sans-serif;background:linear-gradient(#2f9fd8,#8fd6ea 60%,#d9f0f4);padding:calc(36px + env(safe-area-inset-top,0px)) 20px calc(36px + env(safe-area-inset-bottom,0px))}
-h1{margin:0 0 24px;text-align:center;color:#fff;font-weight:800;font-size:clamp(40px,11vw,64px);line-height:1;-webkit-text-stroke:10px #1b2340;paint-order:stroke fill}
+h1{margin:0 0 24px;text-align:center;color:#fff;font-weight:800;font-size:clamp(28px,9.2vw,64px);line-height:1;-webkit-text-stroke:10px #1b2340;paint-order:stroke fill}
 main{display:grid;gap:24px;max-width:860px;margin:0 auto;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr))}
 a{display:block;overflow:hidden;border-radius:28px;background:#fffdf6;color:inherit;text-decoration:none;box-shadow:0 7px 0 #1b2340}a:active{transform:translateY(4px);box-shadow:0 3px 0 #1b2340}a:focus-visible{outline:4px solid #ff4f93;outline-offset:4px}
 img{display:block;width:100%;height:auto;aspect-ratio:1200/630}
 div{padding:14px 20px 20px}h2{margin:0;font-size:28px;line-height:1.1}p{margin:6px 0 0}
-#install:not([hidden]){display:block;min-height:52px;margin:0 auto 28px;padding:0 28px;border:0;border-radius:26px;background:#ffc21a;color:inherit;font:inherit;font-size:19px;box-shadow:0 5px 0 #1b2340;cursor:pointer}#install:active{transform:translateY(3px);box-shadow:0 2px 0 #1b2340}#install:focus-visible{outline:4px solid #ff4f93;outline-offset:4px}
+#install:not([hidden]){display:block;min-height:64px;margin:0 auto 28px;padding:8px 32px;border:0;border-radius:32px;line-height:1.2;background:#ffc21a;color:inherit;font:inherit;font-size:19px;box-shadow:0 5px 0 #1b2340;cursor:pointer}#install small{display:block;font-size:15px}#install:active{transform:translateY(3px);box-shadow:0 2px 0 #1b2340}#install:focus-visible{outline:4px solid #ff4f93;outline-offset:4px}
 /* installed, this page is the launcher: icons instead of cards */
 @media (display-mode:standalone),(display-mode:fullscreen){
 /* iOS 26 gives a home screen app a viewport shorter than the screen unless the page is as tall as the screen (WebKit 301108) */
@@ -29,8 +29,8 @@ img{aspect-ratio:1;border-radius:24%;box-shadow:0 7px 0 #1b2340}a:active img{tra
 div{padding:16px 0 0;text-align:center}h2{font-size:20px}p{display:none}}
 @media (display-mode:standalone) and (min-width:700px),(display-mode:fullscreen) and (min-width:700px){main{max-width:860px;grid-template-columns:repeat(4,1fr)}}
 </style></head><body>
-<h1>Tiny free games</h1>
-<button id="install" type="button" hidden>Install all games</button>
+<h1>qwertyCODE games</h1>
+<button id="install" type="button" hidden>Get the launcher<small>One icon, all games inside</small></button>
 <main>
 <a href="pug-walks-human/"><picture><source media="(display-mode:standalone),(display-mode:fullscreen)" srcset="pug-walks-human/icon-512.png"><img src="pug-walks-human/og.png" alt="" width="1200" height="630"></picture><div><h2>Pug Walks Human</h2><p>Eat the whole park and drag your human along.</p></div></a>
 <a href="no-you-cant/"><picture><source media="(display-mode:standalone),(display-mode:fullscreen)" srcset="no-you-cant/icon-512.png"><img src="no-you-cant/og.png" alt="" width="1200" height="630"></picture><div><h2>No You Can’t</h2><p>50 tiny games, one try each. Lose once and start over.</p></div></a>

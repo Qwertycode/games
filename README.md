@@ -1,4 +1,4 @@
-# Tiny free games
+# qwertyCODE games
 
 **Play: https://qwertycode.github.io/games/**
 
@@ -9,7 +9,7 @@
 
 Plain HTML and JavaScript, no build. Each game is a folder in `public/`, installs to the home screen on its own, runs full screen and works offline. The games page installs too, as a launcher: it downloads every game, and a game opened from it has an All games button.
 
-On iPhone: open a game or the games page in Safari, tap Share, then Add to Home Screen. Safari gives full screen only to home screen apps.
+On iPhone: open a game or the games page in Safari, open the Share menu (on iOS 27 it is under the three lines left of the address, on iOS 26 under the three dots), then Add to Home Screen. Safari gives full screen only to home screen apps.
 
 ## Change
 
