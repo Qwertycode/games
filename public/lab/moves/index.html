@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Moves test</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+body{position:fixed;inset:0;font-family:ui-rounded,"SF Pro Rounded",Nunito,system-ui,sans-serif;color:#fff;background:#2b2d42;transition:background .12s}
+main{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:calc(env(safe-area-inset-top) + 16px) 20px calc(env(safe-area-inset-bottom) + 96px);gap:10px}
+#score{position:absolute;top:calc(env(safe-area-inset-top) + 16px);left:0;right:0;text-align:center;font-size:40px;font-weight:800}
+#pic{font-size:min(38vw,26vh);line-height:1.1}
+#word{font-size:min(15vw,72px);font-weight:900;line-height:1}
+#hint{font-size:18px;font-weight:600;max-width:340px;line-height:1.35}
+#list{list-style:none;margin:0;padding:0;width:100%;max-width:400px;display:grid;gap:6px;text-align:left}
+#list li{display:grid;grid-template-columns:44px 1fr 30px;align-items:center;padding:7px 12px;border-radius:14px;background:#ffffff1f;font-size:15px;line-height:1.25}
+#list li span:first-child{font-size:28px}#list b{display:block;font-size:17px}#list li.on{background:#2fb170}
+#beat{display:flex;gap:10px}#beat i{width:16px;height:16px;border-radius:50%;background:#ffffff45}#beat i.on{background:#fff;transform:scale(1.35)}
+nav{position:absolute;left:16px;right:16px;bottom:calc(env(safe-area-inset-bottom) + 20px);display:flex;gap:10px}
+nav button{flex:1;height:60px;border:0;border-radius:30px;background:#fff;color:#2b2d42;font:inherit;font-size:20px;font-weight:800}
+nav button+button{background:#ffffff33;color:#fff}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div id="score" hidden>0</div>
+<main><div id="pic">📱</div><div id="word">Moves</div><div id="hint">Do what the voice says, in time with the beat. Sound on, hold on tight.</div><ul id="list" hidden></ul><div id="beat" hidden><i></i><i></i><i></i><i></i></div></main>
+<nav><button id="play">Play</button><button id="try">Try moves</button></nav>
+<script>
+'use strict';
+/*CORE*/
+// One detector for each move. It sees only what happened since the call. s: up - where the sky is in the axes of the phone
+// (x right, y top edge, z out of the screen), a - push of the hand, f - everything the sensor feels, 0 in free fall
+const MOVES={
+  hammer:{pic:'🔨',word:'HAMMER',hint:'One hard knock in the air, stop sharply',bg:'#d1495b',see:(s,m)=>{if(s.A>16)m.hit=s.t;return m.hit&&s.t-m.hit>.05}},
+  drink:{pic:'🥛',word:'DRINK',hint:'Top edge to your mouth, tip it like a glass',bg:'#00798c',see:(s,m)=>{const p=(s.up[2]<-.25||s.up[1]<-.3)&&Math.abs(s.up[0])<.65;if(!p){m.armed=true;m.since=0}else if(m.armed)m.since=(m.since||0)+s.dt;return m.since>.25}},
+  salt:{pic:'🧂',word:'SALT',hint:'Shake it, three quick shakes',bg:'#6c5b7b',see:(s,m)=>{if(s.A>5){const l=m.last,d=l?l[0]*s.a[0]+l[1]*s.a[1]+l[2]*s.a[2]:0;if(!l||d<0){m.n=(m.n||0)+1;m.last=s.a}}return m.n>=5}},
+  flip:{pic:'🙃',word:'FLIP',hint:'Screen to the floor, then back',bg:'#ef8a17',see:(s,m)=>{if(s.up[2]>-.2)m.armed=true;return m.armed&&s.up[2]<-.75}},
+  key:{pic:'🔑',word:'KEY',hint:'Turn it on its side like a key',bg:'#3a7d44',see:(s,m)=>{const x=Math.abs(s.up[0]);if(x<.55){m.armed=true;m.since=0}else if(m.armed&&x>.75)m.since=(m.since||0)+s.dt;return m.since>.07}},
+  toss:{pic:'🥞',word:'TOSS',hint:'Toss it a little and catch. Over something soft!',bg:'#c2185b',see:(s,m)=>{m.fly=s.F<3.5?(m.fly||0)+s.dt:0;return m.fly>.11}},
+  cover:{pic:'✋',word:'COVER',hint:'Put your whole palm on the screen',bg:'#1b1b2f',see:(s,m)=>m.palm},
+};
+// one sensor event turned into the same axes on every phone
+function sample(e,sign,st,t){
+  const f=e.accelerationIncludingGravity,a=e.acceleration,F=[f.x*sign,f.y*sign,f.z*sign],dt=st.t?Math.min(.05,Math.max(.001,t-st.t)):.016;let A;
+  if(a&&a.x!=null)A=[a.x*sign,a.y*sign,a.z*sign];
+  else{const k=st.g?1-Math.exp(-dt/.3):1;st.g=(st.g||F).map((v,i)=>v+(F[i]-v)*k);A=F.map((v,i)=>v-st.g[i])}
+  st.t=t;const U=F.map((v,i)=>v-A[i]),l=Math.hypot(...U)||1;
+  return{t,dt,up:U.map(v=>v/l),a:A,A:Math.hypot(...A),F:Math.hypot(...F)};
+}
+/*CORE*/
+const $=s=>document.querySelector(s),names=Object.keys(MOVES);
+const needAsk=typeof DeviceMotionEvent!=='undefined'&&typeof DeviceMotionEvent.requestPermission==='function',sign=needAsk?-1:1;
+let ac,mode='menu',mem={},cur=null,calledAt=0,done=false,score=0,best=0,bpm=0,beatAt=0,beatN=0,timers=[],on=false;
+try{best=+localStorage.getItem('moves-best')||0}catch{}
+
+// ---- sound
+function tone(f,d,v,type='triangle',to=f,at=0){const t=ac.currentTime+at,o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(Math.max(20,to),t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d)}
+let nb;function hiss(d,v,hz,at=0){if(!nb){nb=ac.createBuffer(1,ac.sampleRate,ac.sampleRate);const b=nb.getChannelData(0);for(let i=0;i<b.length;i++)b[i]=Math.random()*2-1}
+  const t=ac.currentTime+at,s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();s.buffer=nb;f.type='bandpass';f.frequency.value=hz;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);s.connect(f).connect(g).connect(ac.destination);s.start(t,Math.random()*.5,d)}
+const SFX={hammer(){tone(900,.18,.35,'square',500);hiss(.06,.6,2500)},drink(){for(let i=0;i<3;i++)tone(240,.11,.4,'sine',480,i*.12)},salt(){for(let i=0;i<3;i++)hiss(.07,.6,6000,i*.08)},flip(){tone(300,.25,.3,'sine',900)},key(){hiss(.03,.6,3500);tone(1400,.08,.25,'square',1100,.09)},toss(){tone(400,.3,.35,'sine',1300)},cover(){tone(500,.25,.35,'sine',120)}};
+function say(w){try{const s=speechSynthesis,u=new SpeechSynthesisUtterance(w);u.lang='en-US';u.rate=1.25;s.cancel();s.speak(u)}catch{}}
+
+// ---- sensors
+const st={};
+function onMotion(e){
+  if(!e.accelerationIncludingGravity||e.accelerationIncludingGravity.x==null)return;
+  on=true;see(sample(e,sign,st,performance.now()/1000));
+}
+let last={t:0,dt:.016,up:[0,.5,.8],a:[0,0,0],A:0,F:9.8};
+function see(s){
+  last=s;
+  if(mode==='play'&&cur&&!done&&s.t-calledAt>.12&&MOVES[cur].see(s,mem))good();
+  if(mode==='try')for(const n of names){const m=mem[n]??={};if(m.rest>s.t)continue;if(MOVES[n].see(s,m)){mem[n]={rest:s.t+.9};lit(n)}else if(!(m.start>s.t-1.2)){mem[n]={start:s.t,armed:m.armed,since:m.since,fly:m.fly}}}
+}
+// a palm is many touches, one very wide touch, or a touch that the phone itself throws away as a palm
+function palm(e){const t=[...(e.touches||[])];if(e.type==='touchcancel'||t.length>=3||t.some(x=>Math.max(x.radiusX||0,x.radiusY||0)>45)){if(mode==='try')(mem.cover??={}).palm=true;else if(cur==='cover')mem.palm=true;see({...last,t:performance.now()/1000,dt:0,A:0})}}
+for(const t of['touchstart','touchmove','touchcancel'])document.addEventListener(t,e=>{if(t==='touchmove'||mode==='play')e.cancelable&&e.preventDefault();palm(e)},{passive:false});
+document.addEventListener('gesturestart',e=>e.preventDefault());
+
+// ---- practice: every recognised move lights up
+$('#list').innerHTML=names.map(n=>`<li id="l-${n}"><span>${MOVES[n].pic}</span><span><b>${MOVES[n].word}</b>${MOVES[n].hint}</span><span></span></li>`).join('');
+function lit(n){SFX[n]();const l=$('#l-'+n);l.classList.add('on');l.lastChild.textContent='✓';clearTimeout(l.tm);l.tm=setTimeout(()=>l.classList.remove('on'),900)}
+
+// ---- the game: the call on beat one, four beats to do it, then the next call
+function good(){done=true;score++;$('#score').textContent=score;SFX[cur]();$('#pic').textContent='✅';bpm=Math.min(210,bpm+3)}
+function call(){
+  if(cur&&!done)return over();
+  const last=cur;do cur=names[Math.random()*names.length|0];while(cur===last);
+  mem={};done=false;calledAt=performance.now()/1000;const m=MOVES[cur];
+  document.body.style.background=m.bg;$('#pic').textContent=m.pic;$('#word').textContent=m.word;$('#hint').textContent=score<7?m.hint:'';say(m.word.toLowerCase()+'!');
+}
+function later(at,f){timers.push(setTimeout(f,Math.max(0,(at-ac.currentTime)*1000)))}
+function tick(){
+  if(mode!=='play')return;
+  while(beatAt<ac.currentTime+.12){
+    const n=beatN,at=beatAt-ac.currentTime;
+    tone(n%4===0?150:110,.14,.5,'sine',45,Math.max(0,at));hiss(.03,.18,8000,Math.max(0,at+30/bpm));if(n%4===2)hiss(.09,.3,1800,Math.max(0,at));
+    later(beatAt,()=>{if(mode!=='play')return;document.querySelectorAll('#beat i').forEach((d,i)=>d.classList.toggle('on',i===n%4));if(n>=4&&n%4===0)call();else if(n<4)$('#word').textContent=4-n});
+    beatAt+=60/bpm;beatN++;
+  }
+  timers.push(setTimeout(tick,30));
+}
+function over(){
+  mode='menu';timers.forEach(clearTimeout);timers=[];try{speechSynthesis.cancel()}catch{}
+  tone(300,.6,.4,'sawtooth',70);document.body.style.background='#2b2d42';
+  const nb=score>best;if(nb){best=score;try{localStorage.setItem('moves-best',best)}catch{}}
+  $('#pic').textContent=nb?'🏆':'💥';$('#word').textContent=score;$('#hint').textContent=`Missed: ${MOVES[cur].word.toLowerCase()}. Best ${best}`;
+  $('#score').hidden=$('#beat').hidden=true;
+  // the palm may still lie on the screen
+  setTimeout(()=>{if(mode==='menu')$('nav').hidden=false},700);
+}
+async function wake(){
+  if(!ac){try{navigator.audioSession.type='playback'}catch{}ac=new(window.AudioContext||window.webkitAudioContext)()}
+  ac.resume();try{speechSynthesis.speak(new SpeechSynthesisUtterance(' '))}catch{}
+  try{navigator.wakeLock?.request('screen').catch(()=>{})}catch{}
+  if(on||wake.ok)return true;
+  if(needAsk){let r='denied';try{r=await DeviceMotionEvent.requestPermission()}catch{}if(r!=='granted'){$('#hint').textContent='No access to motion. Close this tab, open the link again and tap Allow.';return false}}
+  addEventListener('devicemotion',onMotion);return wake.ok=true;
+}
+$('#play').onclick=async()=>{if(!await wake())return;mode='play';cur=null;done=true;score=0;bpm=100;beatN=0;beatAt=ac.currentTime+.3;timers.forEach(clearTimeout);timers=[];
+  $('#list').hidden=true;for(const i of['#pic','#word','#hint','#beat','#score'])$(i).hidden=false;$('#score').textContent=0;$('#pic').textContent='📱';$('#hint').textContent='Get ready';$('nav').hidden=true;tick()};
+$('#try').onclick=async()=>{if(!await wake())return;mode='try';mem={};$('#list').hidden=false;for(const i of['#pic','#word','#hint','#beat','#score'])$(i).hidden=true};
+</script>
+</body>
+</html>
